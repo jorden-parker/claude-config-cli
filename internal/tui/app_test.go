@@ -50,6 +50,46 @@ func TestTabPreviewsOptionsInsideAPicker(t *testing.T) {
 	}
 }
 
+func TestLeavingASearchReturnsToWhereItStarted(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	m := newModel(t.TempDir())
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	selectKey(t, m, "sandbox.network.allowedDomains")
+	fromSec, fromPath := m.sec, strings.Join(m.path, ".")
+
+	m.Update(tea.KeyPressMsg{Code: '/', Text: "/"})
+	for _, r := range "effort" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	m.list.SetFilterText("effort")
+	if !m.searching || m.selected() == nil || m.selected().Section == "Sandbox settings" {
+		t.Fatalf("search did not land on a Model result: %v", m.selected())
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.searching || m.sec != fromSec || strings.Join(m.path, ".") != fromPath {
+		t.Fatalf("esc left the search in section %d path %v, want %d %q", m.sec, m.path, fromSec, fromPath)
+	}
+	if st := m.selected(); st == nil || st.Key != "sandbox.network.allowedDomains" {
+		t.Fatalf("cursor on %v after the search, want the row it started on", st)
+	}
+}
+
+func TestRightOnASearchResultGoesToItsSection(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	m := newModel(t.TempDir())
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	selectKey(t, m, "sandbox.network.allowedDomains")
+	m.Update(tea.KeyPressMsg{Code: '/', Text: "/"})
+	for _, r := range "effortLevel" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	m.list.SetFilterText("effortLevel")
+	m.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	if m.searching || m.section() != "Model and responses" || m.selected() == nil || m.selected().Key != "effortLevel" {
+		t.Fatalf("→ did not reveal effortLevel: section %q selected %v", m.section(), m.selected())
+	}
+}
+
 func TestTabCyclesSingleValueSettings(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	m := newModel(t.TempDir())

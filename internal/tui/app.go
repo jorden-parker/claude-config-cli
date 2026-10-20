@@ -120,11 +120,12 @@ type model struct {
 	scopeChoice   store.Scope
 	guideOffset   int
 
-	path      []string // open group in the Settings pane, e.g. [sandbox network]
-	searching bool     // Settings list holds every key while a filter is active
-	parentSet map[string]bool
-	synthetic map[string]*schema.Setting
-	sl        statusState
+	path       []string // open group in the Settings pane, e.g. [sandbox network]
+	searching  bool     // Settings list holds every key while a filter is active
+	searchFrom searchOrigin
+	parentSet  map[string]bool
+	synthetic  map[string]*schema.Setting
+	sl         statusState
 
 	mouseOn  bool      // mouse reporting is on; m toggles it, CCFG_NO_MOUSE=1 starts it off
 	hits     hitMap    // pane rectangles from the last View, for mouse hit tests
@@ -408,6 +409,14 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case key.Matches(k, keys.esc) && !m.list.IsFiltered():
 			m.status = ""
 			return m, nil
+		case k.String() == "right" && m.searching && m.list.IsFiltered() && !m.onGroup():
+			if st := m.selected(); st != nil {
+				m.searching = false
+				m.list.ResetFilter()
+				m.reveal(st.Key)
+				m.setStatus("Here it lives: "+st.Key+" in "+shortName(m.section())+".", false)
+			}
+			return m, nil
 		case key.Matches(k, keys.edit) && m.onGroup(), key.Matches(k, keys.cycle) && m.onGroup(), k.String() == "right" && m.onGroup():
 			return m, m.openGroup()
 		case key.Matches(k, keys.unset) && m.onGroup():
@@ -466,17 +475,10 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	before, beforeIdx := m.selected(), m.list.Index()
-	wasPicked := m.list.FilterState() == list.FilterApplied
 	var cmd tea.Cmd
 	m.list, cmd = m.list.Update(msg)
 	if m.searching && m.list.FilterState() == list.Unfiltered {
-		// Leaving a search lands on the chosen key in its own section.
-		m.searching = false
-		if wasPicked && before != nil {
-			m.reveal(before.Key)
-			return m, paneCommand(cmd)
-		}
-		return m, tea.Batch(paneCommand(cmd), m.setLevel(""))
+		return m, tea.Batch(paneCommand(cmd), m.endSearch())
 	}
 	dir := 1
 	if m.list.Index() < beforeIdx {
@@ -902,6 +904,9 @@ func (m *model) hints() []hint {
 	}
 	if l.IsFiltered() {
 		h = append(h, hint{"esc", "clear search"})
+		if m.searching {
+			h = append(h, hint{"→", "go to its section"})
+		}
 	}
 	st := m.selected()
 	back := hint{"←", "sections"}
