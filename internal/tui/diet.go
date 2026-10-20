@@ -170,16 +170,12 @@ func (m *model) applySetting(key string) *schema.Setting {
 // dietEditor opens the settings editor on key, for rows where the value is a
 // choice rather than one fixed value.
 func (m *model) dietEditor(key string) tea.Cmd {
-	if m.sch.Get(key) == nil {
+	st := m.sch.Get(key)
+	if st == nil {
 		m.setStatus("ccfg doesn't know "+key+" yet.", true)
 		return nil
 	}
-	if m.searching {
-		m.searching = false
-		m.list.ResetFilter()
-	}
-	m.reveal(key)
-	return m.startEdit()
+	return m.editSetting(st)
 }
 
 // dietShow opens the details pane with a message, for rows with nothing to write.
