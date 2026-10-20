@@ -57,10 +57,10 @@ ccfg -C ~/repo                  # another project
 | Key           | Action                                                                                                         |
 | ------------- | -------------------------------------------------------------------------------------------------------------- |
 | `ctrl+k`      | open the curiosity cabinet: jump to a section or discover a setting                                            |
-| `enter`       | edit the setting, open a group, or toggle a tool                                                               |
+| `enter`       | edit the setting, open a group, or toggle a tool or MCP server                                                 |
 | `←` `→`       | move between the section list and its keys                                                                     |
 | `esc` `←`     | go back out of a group                                                                                         |
-| `tab`         | next value; otherwise open the editor or group, or turn the tool, field, or server on or off                   |
+| `tab`         | next value; otherwise open the editor or group, or turn the tool, field, or MCP server on or off               |
 | `u`           | remove the key from the target file                                                                            |
 | `shift+s`     | choose a target file with descriptions                                                                         |
 | `ctrl+d`      | expand details (Esc returns)                                                                                   |
@@ -255,6 +255,30 @@ user, with `~/.claude.json` for global keys. It also counts the lines in
 `CLAUDE.md` and `AGENTS.md`, reads `alwaysLoad` in `.mcp.json` and
 `~/.claude.json`, and reads the `model:` line of subagent files. It never runs
 Claude Code, and it changes only the file you choose.
+
+### MCP servers
+
+Open **MCP servers** in the section list. Below the MCP settings keys, every
+server `ccfg` can see is listed with an on/off state: servers in the project's
+`.mcp.json`, servers you added with `claude mcp add` (user scope, in
+`~/.claude.json`), and this project's servers in `~/.claude.json`.
+
+- **Tab or Enter** turns the selected server off or on. A `.mcp.json` server is
+  turned off by adding its name to `disabledMcpjsonServers` in the target file
+  (`s` changes the file); turning it on removes that entry from the target file
+  only. A server from `~/.claude.json` is turned off in this project's record
+  there, in `disabledMcpServers`, which is the same list `/mcp` writes, whatever
+  the target file.
+- Turning a `.mcp.json` server off also removes it from `enabledMcpjsonServers`
+  in the same file, so one file never both approves and rejects it. Approvals
+  are shown in the details pane and are never added by `ccfg`.
+- A server that another file turns off stays off; the message names that file.
+- Plugin servers, claude.ai connectors, and servers from `managed-mcp.json` are
+  not listed; use `/mcp` in Claude Code for those. Restart Claude Code after a
+  change.
+
+The Context diet row "Turn off MCP servers you don't use" reads the same lists,
+so it turns green once a server is off.
 
 ## CLI
 
