@@ -2,6 +2,7 @@ package tui
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -119,11 +120,16 @@ func TestStatusLineFieldsToggleReorderAndPlace(t *testing.T) {
 	m, _ := statusModel(t, "true")
 	for _, id := range []string{"model", "dir", "cost"} {
 		selectKey(t, m, slField+id)
+		next := m.statusNeighbour()
 		pressTab(m)
-		if st := m.selected(); st == nil || st.Key != slField+id {
-			t.Fatalf("cursor left %s after turning it on", id)
+		if !m.sl.cfg.Has(id) {
+			t.Fatalf("tab did not turn %s on", id)
+		}
+		if st := m.selected(); st == nil || st.Key != next {
+			t.Fatalf("cursor on %v after turning %s on, want the next hidden row %s", st, id, next)
 		}
 	}
+	selectKey(t, m, slField+"cost")
 	m.Update(tea.KeyPressMsg{Code: 'K', Text: "K"})
 	m.Update(tea.KeyPressMsg{Code: tea.KeyUp, Mod: tea.ModShift})
 	if got := strings.Join(m.sl.cfg.Fields, ","); got != "cost,model,dir" {
@@ -160,6 +166,77 @@ func TestStatusLineFieldsToggleReorderAndPlace(t *testing.T) {
 	m.Update(tea.KeyPressMsg{Code: 'u', Text: "u"})
 	if m.mode != modeBrowse || m.sl.cfg.Has("vim") {
 		t.Fatalf("mode=%v fields=%v", m.mode, m.sl.cfg.Fields)
+	}
+}
+
+func TestStatusLineToggleOnLastRowMovesCursorUp(t *testing.T) {
+	m, _ := statusModel(t, "true")
+	last := statusline.Fields[len(statusline.Fields)-1].ID
+	selectKey(t, m, slField+last)
+	before := m.statusNeighbour()
+	pressTab(m)
+	if st := m.selected(); st == nil || st.Key != before {
+		t.Fatalf("cursor on %v, want %s", st, before)
+	}
+	if m.selected().Key == slField+last {
+		t.Fatal("cursor followed the field into the shown list")
+	}
+}
+
+func TestStatusLineSlashFiltersFieldsOnly(t *testing.T) {
+	m, _ := statusModel(t, "true")
+	selectKey(t, m, slField+"model")
+	m.Update(tea.KeyPressMsg{Code: '/', Text: "/"})
+	if m.searching {
+		t.Fatal("/ in the status line section started the global search")
+	}
+	for _, r := range "branch" {
+		m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	m.list.SetFilterText("branch")
+	for _, li := range m.list.VisibleItems() {
+		if it := li.(item); !it.header && !isStatus(it.st) {
+			t.Fatalf("non status row %s in the filtered list", it.st.Key)
+		}
+	}
+	if st := m.selected(); st == nil || st.Key != slField+"branch" {
+		t.Fatalf("filter landed on %v, want the branch field", st)
+	}
+	pressTab(m)
+	if !m.sl.cfg.Has("branch") {
+		t.Fatal("tab while filtered did not turn branch on")
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.list.IsFiltered() || m.section() != statusSection {
+		t.Fatalf("esc did not clear the filter in place: filtered=%v section=%q", m.list.IsFiltered(), m.section())
+	}
+}
+
+func TestStatusLineHiddenFieldsGroupedUnderHeadings(t *testing.T) {
+	m, _ := statusModel(t, "true")
+	var headings []string
+	counts := map[string]int{}
+	current := ""
+	for _, li := range m.statusItems() {
+		it := li.(item)
+		if it.header {
+			current = it.section
+			if strings.HasPrefix(current, "More fields · ") {
+				headings = append(headings, current)
+			}
+			continue
+		}
+		if strings.HasPrefix(current, "More fields · ") {
+			counts[current]++
+		}
+	}
+	if len(headings) != len(statusGroups()) {
+		t.Fatalf("headings = %v, want one per group", headings)
+	}
+	for _, heading := range headings {
+		if !strings.HasSuffix(heading, fmt.Sprintf("(%d)", counts[heading])) {
+			t.Fatalf("heading %q does not match its %d rows", heading, counts[heading])
+		}
 	}
 }
 
