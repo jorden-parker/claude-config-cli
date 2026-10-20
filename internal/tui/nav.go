@@ -360,10 +360,27 @@ func (m *model) setSection(i int) tea.Cmd {
 	return m.setLevel("")
 }
 
+type searchOrigin struct {
+	sec  int
+	path []string
+	key  string
+}
+
 func (m *model) startSearch() {
+	m.searchFrom = searchOrigin{sec: m.sec, path: append([]string(nil), m.path...)}
+	if st := m.selected(); st != nil {
+		m.searchFrom.key = st.Key
+	}
 	m.searching = true
 	m.list.Title = m.paneTitle()
 	m.list.SetItems(m.items())
+}
+
+func (m *model) endSearch() tea.Cmd {
+	m.searching = false
+	m.sec = max(0, min(len(m.sections)-1, m.searchFrom.sec))
+	m.path = append([]string(nil), m.searchFrom.path...)
+	return m.setLevel(m.searchFrom.key)
 }
 
 // sectionCount is how many keys in a section have a value, or for Tools how
