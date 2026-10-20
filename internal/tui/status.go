@@ -151,7 +151,7 @@ func (m *model) statusItems() []list.Item {
 		return row(slField+f.ID, f.Name, f.Desc+" Reads "+f.Source+".")
 	}
 	if len(cfg.Fields) > 0 {
-		out = append(out, item{header: true, section: "Shown, in order"})
+		out = append(out, item{header: true, section: fmt.Sprintf("Shown, in order (%d)", len(cfg.Fields))})
 	}
 	for _, id := range cfg.Fields {
 		if f := statusline.Lookup(id); f != nil {
@@ -162,10 +162,27 @@ func (m *model) statusItems() []list.Item {
 			out = append(out, it)
 		}
 	}
-	out = append(out, item{header: true, section: "More fields"})
+	for _, group := range statusGroups() {
+		var rows []list.Item
+		for i := range statusline.Fields {
+			if f := &statusline.Fields[i]; f.Group == group && !cfg.Has(f.ID) {
+				rows = append(rows, toggle(field(f), false))
+			}
+		}
+		if len(rows) == 0 {
+			continue
+		}
+		out = append(out, item{header: true, section: fmt.Sprintf("More fields · %s (%d)", group, len(rows))})
+		out = append(out, rows...)
+	}
+	return out
+}
+
+func statusGroups() []string {
+	var out []string
 	for i := range statusline.Fields {
-		if f := &statusline.Fields[i]; !cfg.Has(f.ID) {
-			out = append(out, toggle(field(f), false))
+		if group := statusline.Fields[i].Group; !contains(out, group) {
+			out = append(out, group)
 		}
 	}
 	return out
@@ -179,6 +196,7 @@ func (m *model) statusAct(st *schema.Setting) tea.Cmd {
 	}
 	cfg := m.sl.cfg
 	var msg string
+	land := st.Key
 	switch st.Key {
 	case slUse:
 		return m.statusToggleUse()
@@ -200,9 +218,30 @@ func (m *model) statusAct(st *schema.Setting) tea.Cmd {
 		if f == nil {
 			return nil
 		}
-		msg = f.Name + " " + onOff(cfg.Toggle(f.ID))
+		land = m.statusNeighbour()
+		if cfg.Toggle(f.ID) {
+			msg = f.Name + " on, added to the end of the line"
+		} else {
+			msg = f.Name + " off"
+		}
 	}
-	return m.statusSave(st.Key, msg)
+	return m.statusSave(land, msg)
+}
+
+func (m *model) statusNeighbour() string {
+	items := m.list.VisibleItems()
+	i := m.list.Index()
+	for j := i + 1; j < len(items); j++ {
+		if it := items[j].(item); !it.header {
+			return it.st.Key
+		}
+	}
+	for j := i - 1; j >= 0; j-- {
+		if it := items[j].(item); !it.header {
+			return it.st.Key
+		}
+	}
+	return ""
 }
 
 // statusMove reorders a shown field.

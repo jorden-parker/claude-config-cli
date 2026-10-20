@@ -423,7 +423,7 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 			it, _ := m.selectedItem()
 			m.setStatus(fmt.Sprintf("Open %s with enter to remove its settings one at a time.", it.name), false)
 			return m, nil
-		case key.Matches(k, m.list.KeyMap.Filter) && !m.searching:
+		case key.Matches(k, m.list.KeyMap.Filter) && !m.searching && m.section() != statusSection:
 			m.startSearch()
 		case key.Matches(k, keys.edit):
 			return m, m.startEdit()
@@ -918,7 +918,7 @@ func (m *model) hints() []hint {
 		back = hint{"esc", "back"}
 	}
 	if isStatus(st) {
-		h = append(h, hint{"tab", "change"}, hint{"J K", "reorder"}, hint{"p", "run preview"}, back, hint{"s", "target file"}, hint{"/", "search all"}, hint{"[ ]", "section"})
+		h = append(h, hint{"tab", "change"}, hint{"J K", "reorder"}, hint{"p", "run preview"}, back, hint{"s", "target file"}, hint{"/", "find a field"}, hint{"[ ]", "section"})
 	} else if isDiet(st) {
 		h = append(h, hint{"enter", m.dietVerb()}, back, hint{"s", "target file"}, hint{"[ ]", "section"})
 	} else if toolName(st) != "" {
