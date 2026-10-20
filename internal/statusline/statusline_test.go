@@ -1,6 +1,8 @@
 package statusline
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -8,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jorden-parker/claude-config-cli/internal/schema"
 	"github.com/jorden-parker/claude-config-cli/internal/store"
 )
 
@@ -567,5 +570,100 @@ func TestWrappedCommandTrust(t *testing.T) {
 	_ = user.Set("statusLine", map[string]any{"type": "command", "command": "mine.sh"})
 	if got, from := Existing(map[store.Scope]*store.File{store.ScopeUser: user}, store.ScopeProject, cwd); got != "mine.sh" || from != store.ScopeUser {
 		t.Fatalf("direct: %q from %q", got, from)
+	}
+}
+
+func limitsInput(used float64, resetsAt time.Time) []byte {
+	return []byte(fmt.Sprintf(`{"rate_limits":{"five_hour":{"used_percentage":%v,"resets_at":%d}}}`, used, resetsAt.Unix()))
+}
+
+func TestLimitsRememberedForANewSession(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rate-limits.json")
+	live := limitsInput(42, now.Add(time.Hour))
+	if got := withRememberedLimits(live, path, now); string(got) != string(live) {
+		t.Fatalf("live input changed: %s", got)
+	}
+	fresh := withRememberedLimits([]byte(`{"model":{"display_name":"Opus"}}`), path, now)
+	if got := Compose(plain("model", "rate_5h", "reset_5h"), fresh, "", now); got != "Opus | 5h 42% | 5h ↺ 13:00" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestLimitsResetWindowShowsZero(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rate-limits.json")
+	withRememberedLimits(limitsInput(42, now.Add(-time.Minute)), path, now.Add(-2*time.Minute))
+	fresh := withRememberedLimits([]byte(`{}`), path, now)
+	if got := Compose(plain("rate_5h", "reset_5h"), fresh, "", now); got != "5h 0%" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestLimitsLiveValueWinsAndIsRemembered(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rate-limits.json")
+	withRememberedLimits(limitsInput(42, now.Add(time.Hour)), path, now)
+	live := withRememberedLimits(limitsInput(50, now.Add(time.Hour)), path, now)
+	if got := Compose(plain("rate_5h"), live, "", now); got != "5h 50%" {
+		t.Fatalf("live: got %q", got)
+	}
+	fresh := withRememberedLimits([]byte(`{}`), path, now)
+	if got := Compose(plain("rate_5h"), fresh, "", now); got != "5h 50%" {
+		t.Fatalf("remembered: got %q", got)
+	}
+}
+
+func TestLimitsKeepOtherInputAndSpendLimit(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rate-limits.json")
+	withRememberedLimits(limitsInput(42, now.Add(time.Hour)), path, now)
+	fresh := withRememberedLimits([]byte(`{"model":{"display_name":"Opus"},"rate_limits":{"spend_limit":{"used_percentage":7}}}`), path, now)
+	var d map[string]any
+	if err := json.Unmarshal(fresh, &d); err != nil {
+		t.Fatal(err)
+	}
+	if got := Compose(plain("model", "rate_5h", "spend"), fresh, "", now); got != "Opus | 5h 42% | spend 7%" {
+		t.Fatalf("got %q", got)
+	}
+}
+
+func TestLimitsWithoutCacheOrJSONLeaveInputAlone(t *testing.T) {
+	dir := t.TempDir()
+	for _, input := range []string{``, `not json`, `{}`, `{"model":{"display_name":"Opus"}}`} {
+		if got := withRememberedLimits([]byte(input), filepath.Join(dir, "rate-limits.json"), now); string(got) != input {
+			t.Errorf("input %q became %q", input, got)
+		}
+	}
+	if got := withRememberedLimits([]byte(`{}`), "", now); string(got) != `{}` {
+		t.Errorf("empty path changed input: %q", got)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "rate-limits.json")); !os.IsNotExist(err) {
+		t.Fatal("cache written without any live limits")
+	}
+}
+
+func TestRenderRemembersLimitsOnlyWhenShown(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses sh")
+	}
+	cache := t.TempDir()
+	t.Setenv(schema.EnvCacheDir, cache)
+	dir := t.TempDir()
+	path := filepath.Join(dir, "ccfg-statusline.json")
+	live := limitsInput(42, time.Now().Add(time.Hour))
+
+	if err := Save(path, plain("model")); err != nil {
+		t.Fatal(err)
+	}
+	Render(path, live)
+	if _, err := os.Stat(filepath.Join(cache, "rate-limits.json")); !os.IsNotExist(err) {
+		t.Fatal("cache written for a config with no limit fields")
+	}
+
+	c := plain("rate_5h")
+	c.Inherited = `grep -o five_hour || echo none`
+	if err := Save(path, c); err != nil {
+		t.Fatal(err)
+	}
+	Render(path, live)
+	if got := Render(path, []byte(`{}`)); got != "none | 5h 42%" {
+		t.Fatalf("got %q", got)
 	}
 }
