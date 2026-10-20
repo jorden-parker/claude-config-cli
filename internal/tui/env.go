@@ -1,7 +1,6 @@
 package tui
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -117,43 +116,26 @@ func (m *model) envDoc(st *schema.Setting, w int) string {
 	return intro
 }
 
-// Stage a private copy so an unsuccessful save cannot appear as a live value.
 func (m *model) saveEnv(st *schema.Setting, v any, remove bool) tea.Cmd {
 	sc := m.targetScope(st)
 	if !store.Allowed(st, sc) {
 		m.setStatus(notReadHere(st, sc), true)
 		return nil
 	}
-	if err := m.errs[sc]; err != nil {
-		m.setStatus("Can't edit a settings file that failed to load: "+err.Error(), true)
-		return nil
-	}
-	staged := *m.files[sc]
-	data, err := json.Marshal(staged.Data)
-	// Unmarshal into a new map, not the original file's map.
-	if err == nil {
-		staged.Data = nil
-		err = json.Unmarshal(data, &staged.Data)
-	}
-	if err == nil {
+	saved, ok := m.rewrite(sc, func(f *store.File) error {
 		if remove {
-			staged.Unset(st.Key)
-		} else {
-			err = staged.Set(st.Key, v)
+			f.Unset(st.Key)
+			return nil
 		}
-	}
-	if err == nil {
-		err = staged.Save()
-	}
-	if err != nil {
-		m.setStatus("Save failed: "+err.Error(), true)
+		return f.Set(st.Key, v)
+	})
+	if !ok {
 		return nil
 	}
-	m.files[sc] = &staged
 	action := "Saved "
 	if remove {
 		action = "Removed "
 	}
-	m.setStatus(action+strings.TrimPrefix(st.Key, "env.")+" in "+tildify(staged.Path), false)
+	m.setStatus(action+strings.TrimPrefix(st.Key, "env.")+" in "+tildify(saved.Path), false)
 	return m.afterWrite()
 }

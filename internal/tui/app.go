@@ -273,6 +273,28 @@ func (m *model) editableFile(sc store.Scope) (*store.File, bool) {
 	return f, true
 }
 
+func (m *model) rewrite(sc store.Scope, change func(f *store.File) error) (*store.File, bool) {
+	loaded, ok := m.editableFile(sc)
+	if !ok {
+		return nil, false
+	}
+	f, err := loaded.Reread()
+	if err != nil {
+		m.setStatus("Can't read "+tildify(loaded.Path)+": "+err.Error(), true)
+		return nil, false
+	}
+	if err := change(f); err != nil {
+		m.setStatus(err.Error(), true)
+		return nil, false
+	}
+	if err := f.Save(); err != nil {
+		m.setStatus("Save failed: "+err.Error(), true)
+		return nil, false
+	}
+	m.files[sc] = f
+	return f, true
+}
+
 func (m *model) targetScope(st *schema.Setting) store.Scope {
 	if st != nil && st.Global {
 		return store.ScopeGlobal
@@ -566,32 +588,25 @@ func (m *model) updateEdit(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if isEnv(st) {
 			return m, m.saveEnv(st, v, false)
 		}
-		f, ok := m.editableFile(m.targetScope(st))
-		if !ok {
-			return m, nil
-		}
-		return m, m.saveValue(st, f, v)
+		return m, m.saveValue(st, m.targetScope(st), v)
 	}
 	return m, cmd
 }
 
 // saveValue stores v under st.Key in f and saves. A permission rule list
 // also drops the rules in the other two lists that would contradict it.
-func (m *model) saveValue(st *schema.Setting, f *store.File, v any) tea.Cmd {
+func (m *model) saveValue(st *schema.Setting, sc store.Scope, v any) tea.Cmd {
 	var removed map[string][]string
-	var err error
-	if rules, ok := v.([]string); ok && perm.IsList(st.Key) {
-		removed, err = perm.Reconcile(f, st.Key, rules)
-		v, _ = f.Get(st.Key)
-	} else {
-		err = f.Set(st.Key, v)
-	}
-	if err != nil {
-		m.setStatus(err.Error(), true)
-		return nil
-	}
-	if err := f.Save(); err != nil {
-		m.setStatus("Save failed: "+err.Error(), true)
+	f, ok := m.rewrite(sc, func(f *store.File) error {
+		if rules, isRules := v.([]string); isRules && perm.IsList(st.Key) {
+			var err error
+			removed, err = perm.Reconcile(f, st.Key, rules)
+			v, _ = f.Get(st.Key)
+			return err
+		}
+		return f.Set(st.Key, v)
+	})
+	if !ok {
 		return nil
 	}
 	msg := fmt.Sprintf("Saved %s = %s in %s", st.Key, short(store.Format(v), 40), tildify(f.Path))
@@ -696,15 +711,11 @@ func (m *model) cycleValue() tea.Cmd {
 	if isEnv(st) {
 		return m.saveEnv(st, v, false)
 	}
-	if err := f.Set(st.Key, v); err != nil {
-		m.setStatus(err.Error(), true)
+	saved, ok := m.rewrite(sc, func(f *store.File) error { return f.Set(st.Key, v) })
+	if !ok {
 		return nil
 	}
-	if err := f.Save(); err != nil {
-		m.setStatus("Save failed: "+err.Error(), true)
-		return nil
-	}
-	m.setStatus(fmt.Sprintf("Saved %s = %s in %s", st.Key, short(store.Format(v), 40), tildify(f.Path)), false)
+	m.setStatus(fmt.Sprintf("Saved %s = %s in %s", st.Key, short(store.Format(v), 40), tildify(saved.Path)), false)
 	return m.afterWrite()
 }
 
@@ -716,13 +727,11 @@ func (m *model) doUnset() tea.Cmd {
 	if isEnv(st) {
 		return m.saveEnv(st, nil, true)
 	}
-	f, ok := m.editableFile(m.targetScope(st))
-	if !ok {
+	f, ok := m.rewrite(m.targetScope(st), func(f *store.File) error {
+		f.Unset(st.Key)
 		return nil
-	}
-	f.Unset(st.Key)
-	if err := f.Save(); err != nil {
-		m.setStatus("Save failed: "+err.Error(), true)
+	})
+	if !ok {
 		return nil
 	}
 	m.setStatus(fmt.Sprintf("Removed %s from %s", st.Key, tildify(f.Path)), false)

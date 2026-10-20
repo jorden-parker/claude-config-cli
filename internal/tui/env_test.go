@@ -23,6 +23,9 @@ func envModel(t *testing.T) *model {
 func TestEnvironmentCatalogueAndSearch(t *testing.T) {
 	m := envModel(t)
 	m.files[store.ScopeUser].Set("env.MY.CUSTOM", "yes")
+	if err := m.files[store.ScopeUser].Save(); err != nil {
+		t.Fatal(err)
+	}
 	selectKey(t, m, "env.CLAUDE_CODE_EFFORT_LEVEL")
 	if len(m.list.Items()) != len(m.sch.EnvVars)+1 {
 		t.Fatal("missing catalogue entries or custom variables")
@@ -66,6 +69,9 @@ func TestEnvironmentCyclePreservesStringsAndScopes(t *testing.T) {
 	m.scope = store.ScopeProject
 	m.files[store.ScopeProject].Set("env.KEEP", "keep")
 	m.files[store.ScopeProject].Set("model", "sonnet")
+	if err := m.files[store.ScopeProject].Save(); err != nil {
+		t.Fatal(err)
+	}
 	m.files[store.ScopeManaged].Set("env.CLAUDE_CODE_EFFORT_LEVEL", "high")
 	selectKey(t, m, "env.CLAUDE_CODE_EFFORT_LEVEL")
 	for _, want := range []string{"low", "medium"} {
@@ -166,6 +172,9 @@ func TestEnvironmentRemoveOnlySelectedVariable(t *testing.T) {
 	m := envModel(t)
 	m.files[store.ScopeUser].Set("env.NO_PROXY", "localhost")
 	m.files[store.ScopeUser].Set("env.KEEP", "keep")
+	if err := m.files[store.ScopeUser].Save(); err != nil {
+		t.Fatal(err)
+	}
 	selectKey(t, m, "env.NO_PROXY")
 	m.Update(tea.KeyPressMsg{Code: 'u', Text: "u"})
 	if m.mode != modeConfirmUnset {

@@ -19,6 +19,9 @@ func TestToolTogglePersistsAndPreservesRules(t *testing.T) {
 	f.Set("permissions.deny", []any{"Bash(rm *)", "NotebookEdit(secret.ipynb)"})
 	f.Set("permissions.allow", []any{"Read"})
 	f.Set("model", "sonnet")
+	if err := f.Save(); err != nil {
+		t.Fatal(err)
+	}
 	selectKey(t, m, "NotebookEdit")
 	for _, disabled := range []bool{true, false} {
 		pressTab(m)
@@ -77,6 +80,13 @@ func TestToolToggleUsesTargetAndShowsInheritedDeny(t *testing.T) {
 	}
 }
 
+func saveSeed(t *testing.T, f *store.File) {
+	t.Helper()
+	if err := f.Save(); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestToolToggleRejectsInvalidRulesAndSaveFailures(t *testing.T) {
 	for _, failure := range []string{"invalid array", "invalid parent", "unreadable", "save"} {
 		t.Run(failure, func(t *testing.T) {
@@ -86,8 +96,10 @@ func TestToolToggleRejectsInvalidRulesAndSaveFailures(t *testing.T) {
 			switch failure {
 			case "invalid array":
 				f.Set("permissions.deny", []any{42})
+				saveSeed(t, f)
 			case "invalid parent":
 				f.Set("permissions", "invalid")
+				saveSeed(t, f)
 			case "unreadable":
 				m.errs[store.ScopeUser] = &storeError{}
 			case "save":
@@ -113,6 +125,7 @@ func TestToolDisableRemovesAllowAndAskRules(t *testing.T) {
 	f := m.files[store.ScopeUser]
 	f.Set("permissions.allow", []any{"Read", "NotebookEdit", "NotebookEdit(notes.ipynb)", "NotebookEdit(*)", "NotebookEdit"})
 	f.Set("permissions.ask", []any{"NotebookEdit(secret.ipynb)", "Bash(rm *)"})
+	saveSeed(t, f)
 	selectKey(t, m, "NotebookEdit")
 	for _, disabled := range []bool{true, false} {
 		pressTab(m)
@@ -149,6 +162,7 @@ func TestToolDisableRejectsInvalidAllowRules(t *testing.T) {
 	m := newModel(t.TempDir())
 	f := m.files[store.ScopeUser]
 	f.Set("permissions.allow", []any{42})
+	saveSeed(t, f)
 	before := store.Format(f.Data)
 	selectKey(t, m, "NotebookEdit")
 	pressTab(m)

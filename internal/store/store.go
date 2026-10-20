@@ -111,7 +111,15 @@ type File struct {
 
 // Open loads a scope's file. A missing file yields an empty document.
 func Open(scope Scope, cwd string) (*File, error) {
-	f := &File{Scope: scope, Path: Path(scope, cwd), Data: map[string]any{}}
+	return openPath(scope, Path(scope, cwd))
+}
+
+func (f *File) Reread() (*File, error) {
+	return openPath(f.Scope, f.Path)
+}
+
+func openPath(scope Scope, path string) (*File, error) {
+	f := &File{Scope: scope, Path: path, Data: map[string]any{}}
 	b, err := os.ReadFile(f.Path)
 	if errors.Is(err, os.ErrNotExist) {
 		return f, nil

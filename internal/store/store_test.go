@@ -257,3 +257,33 @@ func TestAllowedUserScopeClass(t *testing.T) {
 		}
 	}
 }
+
+func TestRereadSeesExternalChanges(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	f, err := Open(ScopeUser, t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(f.Path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(f.Path, []byte(`{"a":1}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	g, err := f.Reread()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := g.Get("a"); !ok || got != float64(1) {
+		t.Fatalf("Get(a) = %v, %v; want 1, true", got, ok)
+	}
+	if !g.Exists {
+		t.Fatal("Reread of an existing file should set Exists")
+	}
+	if g == f {
+		t.Fatal("Reread should return a new File, not the receiver")
+	}
+	if _, ok := f.Data["a"]; ok {
+		t.Fatal("Reread should not change the receiver's Data")
+	}
+}
