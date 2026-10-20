@@ -24,6 +24,32 @@ func selectKey(t *testing.T, m *model, key string) {
 
 func pressTab(m *model) { m.Update(tea.KeyPressMsg{Code: tea.KeyTab}) }
 
+func TestTabPreviewsOptionsInsideAPicker(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	m := newModel(t.TempDir())
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
+	selectKey(t, m, "effortLevel")
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.mode != modeEdit {
+		t.Fatal("enter did not open the picker")
+	}
+	pressTab(m)
+	if m.mode != modeEdit {
+		t.Fatal("tab submitted the picker instead of moving to the next option")
+	}
+	if _, ok := m.files["user"].Get("effortLevel"); ok {
+		t.Fatal("tab saved a value")
+	}
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	runEnvCommand(m, cmd)
+	if m.mode != modeBrowse {
+		t.Fatalf("enter did not confirm the picker: mode=%v status=%q", m.mode, m.status)
+	}
+	if got, _ := m.files["user"].Get("effortLevel"); got != "medium" {
+		t.Fatalf("effortLevel = %v, want medium (one tab past the first option)", got)
+	}
+}
+
 func TestTabCyclesSingleValueSettings(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	m := newModel(t.TempDir())
