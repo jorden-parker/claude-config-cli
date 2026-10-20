@@ -200,8 +200,12 @@ func TestDietChoiceRowOpensTheEditor(t *testing.T) {
 	if m.mode != modeEdit || m.edit == nil || m.edit.st.Key != "modelSettings" {
 		t.Fatalf("mode = %v, status %q", m.mode, m.status)
 	}
-	if m.section() != "Model and responses" {
-		t.Fatalf("editor opened in %q", m.section())
+	if m.section() != dietSection {
+		t.Fatalf("editor opened in %q, want the checklist to stay open", m.section())
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.mode != modeBrowse || m.section() != dietSection {
+		t.Fatalf("after cancel: mode %v section %q", m.mode, m.section())
 	}
 }
 

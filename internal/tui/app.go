@@ -607,6 +607,10 @@ func (m *model) startEdit() tea.Cmd {
 	if isStatus(st) {
 		return m.statusAct(st)
 	}
+	return m.editSetting(st)
+}
+
+func (m *model) editSetting(st *schema.Setting) tea.Cmd {
 	sc := m.targetScope(st)
 	if !store.Allowed(st, sc) {
 		m.setStatus(notReadHere(st, sc), true)
