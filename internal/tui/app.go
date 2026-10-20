@@ -408,12 +408,8 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case key.Matches(k, keys.esc) && !m.list.IsFiltered():
 			m.status = ""
 			return m, nil
-		case key.Matches(k, keys.edit) && m.onGroup(), k.String() == "right" && m.onGroup():
+		case key.Matches(k, keys.edit) && m.onGroup(), key.Matches(k, keys.cycle) && m.onGroup(), k.String() == "right" && m.onGroup():
 			return m, m.openGroup()
-		case key.Matches(k, keys.cycle) && m.onGroup():
-			it, _ := m.selectedItem()
-			m.setStatus(fmt.Sprintf("%s is a group. Press enter to open it.", it.name), false)
-			return m, nil
 		case key.Matches(k, keys.unset) && m.onGroup():
 			it, _ := m.selectedItem()
 			m.setStatus(fmt.Sprintf("Open %s with enter to remove its settings one at a time.", it.name), false)
@@ -647,11 +643,8 @@ func (m *model) cycleValue() tea.Cmd {
 		opts = []string{"true", "false"}
 	case schema.KindEnum, schema.KindEnumOrString:
 		opts = st.Options
-	case schema.KindString, schema.KindNumber:
-		return m.startEdit()
 	default:
-		m.setStatus(fmt.Sprintf("%s holds several values. Press enter to edit it.", st.Key), true)
-		return nil
+		return m.startEdit()
 	}
 	if len(opts) == 0 {
 		return m.startEdit()
@@ -922,11 +915,13 @@ func (m *model) hints() []hint {
 	} else if toolName(st) != "" {
 		h = append(h, hint{"tab", "turn on/off"}, back, hint{"s", "target file"}, hint{"/", "search all"}, hint{"[ ]", "section"})
 	} else if m.onGroup() {
-		h = append(h, hint{"enter", "open"}, back, hint{"s", "target file"}, hint{"/", "search all"}, hint{"[ ]", "section"})
+		h = append(h, hint{"enter tab", "open"}, back, hint{"s", "target file"}, hint{"/", "search all"}, hint{"[ ]", "section"})
 	} else {
 		h = append(h, hint{"enter", "edit"})
 		if st != nil && cyclable(st) {
 			h = append(h, hint{"tab", "next value"})
+		} else if st != nil {
+			h = append(h, hint{"tab", "edit"})
 		}
 		if st != nil {
 			if f := m.files[m.targetScope(st)]; f != nil {
@@ -1091,7 +1086,7 @@ func (m *model) keysOverlay() string {
 		rows  []hint
 	}{
 		{"Move", []hint{{"↑ ↓  j k", "move up and down"}, {"[ ]", "previous or next section"}, {"← →", "move between sections and their keys"}, {"enter", "open a group such as permissions"}, {"esc ←", "go back out of a group"}, {"/", "search every key in every section"}, {"pgup pgdn", "scroll the details"}}},
-		{"Change", []hint{{"enter", "edit the setting, or turn a tool on or off"}, {"tab", "next value, or turn the tool on or off"}, {"u", "remove the key from the target file"}, {"s / S", "switch the target file / open file picker"}, {"J K", "status line: move a field later or earlier"}, {"p", "status line: run the existing command for the preview"}}},
+		{"Change", []hint{{"enter", "edit the setting, or turn a tool on or off"}, {"tab", "next value, open the editor or group, or turn a tool, field, or server on or off"}, {"u", "remove the key from the target file"}, {"s / S", "switch the target file / open file picker"}, {"J K", "status line: move a field later or earlier"}, {"p", "status line: run the existing command for the preview"}}},
 		{"Other", []hint{{"ctrl+k", "jump to a section or discover a setting"}, {"ctrl+d", "expand details / return to settings"}, {"o", "open the docs page in your browser"}, {"r", "reload the settings files from disk"}, {"m", "mouse on or off (off lets you select text)"}, {"q", "quit"}}},
 	}
 	var b strings.Builder
