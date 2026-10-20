@@ -1,13 +1,13 @@
 package diet
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 
+	"github.com/jorden-parker/claude-config-cli/internal/mcp"
 	"github.com/jorden-parker/claude-config-cli/internal/perm"
 	"github.com/jorden-parker/claude-config-cli/internal/store"
 )
@@ -150,7 +150,7 @@ func checkMCPDisable(in Input) Result {
 	if off := stringList(in.projectRecord()["disabledMcpServers"]); len(off) > 0 {
 		return applied(store.ScopeGlobal, "turned off with /mcp for this project: "+strings.Join(off, ", "))
 	}
-	servers := in.mcpServers()
+	servers := mcp.List(in.Files, in.Cwd)
 	if len(servers) == 0 {
 		return info("No MCP servers are set up in .mcp.json or ~/.claude.json, so there is nothing to turn off.")
 	}
@@ -198,11 +198,11 @@ func checkToolSearch(in Input) Result {
 
 // checkAlwaysLoad: no MCP server may force its full tool list at startup.
 func checkAlwaysLoad(in Input) Result {
-	servers := in.mcpServers()
+	servers := mcp.List(in.Files, in.Cwd)
 	var forced []string
 	for _, s := range servers {
 		if s.AlwaysLoad {
-			forced = append(forced, s.Name+" ("+s.Source+")")
+			forced = append(forced, s.Name+" ("+string(s.Source)+")")
 		}
 	}
 	if len(forced) > 0 {
@@ -211,63 +211,12 @@ func checkAlwaysLoad(in Input) Result {
 	return Result{State: Applied, Note: fmt.Sprintf("None of the %d MCP server(s) set alwaysLoad.", len(servers))}
 }
 
-// mcpServer is one server entry from an MCP config.
-type mcpServer struct {
-	Name, Source string
-	AlwaysLoad   bool
-}
-
-// mcpServers reads .mcp.json in the project, then the user-level and project
-// entries in ~/.claude.json.
-func (in Input) mcpServers() []mcpServer {
-	var out []mcpServer
-	if in.Cwd != "" {
-		doc := readJSONObject(filepath.Join(in.Cwd, ".mcp.json"))
-		out = append(out, serversIn(doc["mcpServers"], ".mcp.json")...)
-	}
-	if g := in.Files[store.ScopeGlobal]; g != nil {
-		out = append(out, serversIn(g.Data["mcpServers"], "~/.claude.json")...)
-	}
-	out = append(out, serversIn(in.projectRecord()["mcpServers"], "~/.claude.json, this project")...)
-	return out
-}
-
-func serversIn(v any, source string) []mcpServer {
-	obj, _ := v.(map[string]any)
-	names := make([]string, 0, len(obj))
-	for name := range obj {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	out := make([]mcpServer, 0, len(names))
-	for _, name := range names {
-		entry, _ := obj[name].(map[string]any)
-		always, _ := entry["alwaysLoad"].(bool)
-		out = append(out, mcpServer{Name: name, Source: source, AlwaysLoad: always})
-	}
-	return out
-}
-
-func serverNames(servers []mcpServer) []string {
+func serverNames(servers []mcp.Server) []string {
 	out := make([]string, len(servers))
 	for i, s := range servers {
 		out[i] = s.Name
 	}
 	return out
-}
-
-// readJSONObject returns a JSON file's top-level object, or nil if the file is
-// missing or not an object.
-func readJSONObject(path string) map[string]any {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return nil
-	}
-	var doc map[string]any
-	if json.Unmarshal(b, &doc) != nil {
-		return nil
-	}
-	return doc
 }
 
 // stringList reads a JSON array of strings, ignoring anything else.
