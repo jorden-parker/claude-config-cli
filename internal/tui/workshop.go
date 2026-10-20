@@ -23,6 +23,8 @@ func (m *model) workshopHint() string {
 		return "✧ Build your status line. Tab turns a field on · / finds one · J/K reorder."
 	case m.section() == dietSection:
 		return "✧ Your context checklist. Enter applies a step, o opens its docs."
+	case m.section() == mcpSection:
+		return "✧ Your MCP servers. Tab turns one on or off · restart Claude Code to apply."
 	case m.section() == toolsSection:
 		return "✧ Welcome to the toolbox. Tab turns a tool on or off."
 	case m.onGroup():
