@@ -45,17 +45,35 @@ func TestTabCyclesSingleValueSettings(t *testing.T) {
 	}
 }
 
-func TestTabLeavesMultiValueSettingsAlone(t *testing.T) {
+func TestTabOpensEditorOnMultiValueSettings(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	m := newModel(t.TempDir())
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 40})
 
 	selectKey(t, m, "env")
 	pressTab(m)
-	if _, ok := m.files["user"].Get("env"); ok || m.mode != modeBrowse || !m.statusErr {
-		t.Fatalf("tab changed a multi-value setting: mode=%v status=%q", m.mode, m.status)
+	if m.mode != modeEdit || m.edit == nil || m.edit.st.Key != "env" || m.statusErr {
+		t.Fatalf("tab did not open the editor: mode=%v status=%q", m.mode, m.status)
+	}
+	if _, ok := m.files["user"].Get("env"); ok {
+		t.Fatal("tab saved a value before the editor was confirmed")
+	}
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.mode != modeBrowse {
+		t.Fatal("esc did not cancel the editor")
 	}
 	if m.scope != "user" {
 		t.Fatalf("tab changed the target file to %s", m.scope)
+	}
+
+	selectKey(t, m, "sandbox.network.allowedDomains")
+	m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if !m.onGroup() {
+		t.Fatalf("expected a group row, got %v", m.selected().Key)
+	}
+	pressTab(m)
+	if m.onGroup() || !strings.HasPrefix(m.selected().Key, "sandbox.network.") {
+		t.Fatalf("tab did not open the group: on %s", m.selected().Key)
 	}
 }
 
