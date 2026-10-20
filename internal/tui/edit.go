@@ -157,13 +157,10 @@ func newEdit(st *schema.Setting, current any, sch *schema.Schema, width, height 
 	}
 
 	km := huh.NewDefaultKeyMap()
-	if isEnv(st) {
-		// Tab previews the next option inside a form; Enter commits it.
-		km.Select.Next = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "choose"))
-		km.Select.Down = key.NewBinding(key.WithKeys("down", "tab"), key.WithHelp("↓ tab", "next option"))
-		km.Select.Prev = key.NewBinding(key.WithKeys("ctrl+p"))
-		km.Select.Up = key.NewBinding(key.WithKeys("up", "shift+tab"), key.WithHelp("↑ shift+tab", "previous option"))
-	}
+	km.Select.Next = key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "choose"))
+	km.Select.Down = key.NewBinding(key.WithKeys("down", "tab"), key.WithHelp("↓ tab", "next option"))
+	km.Select.Prev = key.NewBinding(key.WithKeys("ctrl+p"))
+	km.Select.Up = key.NewBinding(key.WithKeys("up", "shift+tab"), key.WithHelp("↑ shift+tab", "previous option"))
 	km.Quit = key.NewBinding(key.WithKeys("esc", "ctrl+c"), key.WithHelp("esc", "cancel"))
 	e.form = huh.NewForm(groups...).WithTheme(formTheme(isDark)).WithKeyMap(km).WithWidth(width).WithHeight(height).WithShowHelp(true)
 	return e
