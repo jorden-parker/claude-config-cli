@@ -54,27 +54,27 @@ ccfg                            # in a project directory
 ccfg -C ~/repo                  # another project
 ```
 
-| Key           | Action                                                              |
-| ------------- | ------------------------------------------------------------------- |
-| `ctrl+k`      | open the curiosity cabinet: jump to a section or discover a setting |
-| `enter`       | edit the setting, open a group, or toggle a tool                    |
-| `←` `→`       | move between the section list and its keys                          |
-| `esc` `←`     | go back out of a group                                              |
-| `tab`         | next value, or turn the tool on or off                              |
-| `u`           | remove the key from the target file                                 |
-| `shift+s`     | choose a target file with descriptions                              |
-| `ctrl+d`      | expand details (Esc returns)                                        |
-| `s`           | switch the target file: user, project, local                        |
-| `/`           | search every key and section, best matches first (`esc` clears it)  |
-| `[` `]`       | open the previous or next section                                   |
-| `pgup` `pgdn` | scroll the details pane                                             |
-| `o`           | open the docs page for the key                                      |
-| `J` `K`       | status line: move a shown field later or earlier                    |
-| `p`           | status line: run the existing command for the preview               |
-| `r`           | reload the settings files                                           |
-| `m`           | mouse on or off; off lets your terminal select text                 |
-| `?`           | show every key                                                      |
-| `q`           | quit                                                                |
+| Key           | Action                                                                                                         |
+| ------------- | -------------------------------------------------------------------------------------------------------------- |
+| `ctrl+k`      | open the curiosity cabinet: jump to a section or discover a setting                                            |
+| `enter`       | edit the setting, open a group, or toggle a tool                                                               |
+| `←` `→`       | move between the section list and its keys                                                                     |
+| `esc` `←`     | go back out of a group                                                                                         |
+| `tab`         | next value; otherwise open the editor or group, or turn the tool, field, or server on or off                   |
+| `u`           | remove the key from the target file                                                                            |
+| `shift+s`     | choose a target file with descriptions                                                                         |
+| `ctrl+d`      | expand details (Esc returns)                                                                                   |
+| `s`           | switch the target file: user, project, local                                                                   |
+| `/`           | search every key and section, best matches first (esc returns to where you were; → goes to a result's section) |
+| `[` `]`       | open the previous or next section                                                                              |
+| `pgup` `pgdn` | scroll the details pane                                                                                        |
+| `o`           | open the docs page for the key                                                                                 |
+| `J` `K`       | status line: move a shown field later or earlier                                                               |
+| `p`           | status line: run the existing command for the preview                                                          |
+| `r`           | reload the settings files                                                                                      |
+| `m`           | mouse on or off; off lets your terminal select text                                                            |
+| `?`           | show every key                                                                                                 |
+| `q`           | quit                                                                                                           |
 
 ### Mouse
 
@@ -103,7 +103,8 @@ from, with a description preview underneath. The details pane starts with
 priority, shows which value wins, and marks the target file your edits go to.
 Search ranks matches on the setting name first, then the full key, the section,
 and words in the description. Terms under three letters skip descriptions.
-In the edit form, `esc` cancels without saving.
+In the edit form, `esc` cancels without saving. Tab and Shift+Tab move between a
+picker's choices; Enter confirms.
 
 Global-config keys (`~/.claude.json`) always write there, whatever the target.
 Managed settings are shown read-only.
@@ -136,8 +137,6 @@ pane shows the full description, suggested choices, and settings-file precedence
 
 - **Tab in the list** cycles and saves documented choices, such as effort levels
   and boolean strings. **Enter** opens the editor, including a custom-value option.
-- **Tab / Shift+Tab in a picker** previews the next / previous choice;
-  **Enter** confirms it.
 - **Text and multiple values:** press Enter, type the exact value (for example
   `localhost,example.com` for `NO_PROXY`), then Enter to save. Quotes, spaces,
   commas, and empty strings are preserved. Newline-separated headers use a
@@ -238,7 +237,8 @@ docs page. `o` opens that page.
 - **Enter** on a not-applied row writes the change to the target file (`s`
   changes the target), with the same checks the settings editor uses. Rows
   where you choose the value, such as effort per model or the list of disabled
-  servers, open the editor for that key instead.
+  servers, open the editor for that key instead. The checklist stays open; the
+  saved value shows in the row when the editor closes.
 - **Enter** on an applied row only says that it is applied, and where.
 - **Enter** on a warning row asks before it removes the trap key from the
   target file. If the trap is in another file, the message names that file.
