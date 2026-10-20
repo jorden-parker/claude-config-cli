@@ -56,31 +56,20 @@ func mcpDesc(srv mcp.Server) string {
 
 func (m *model) toggleMCP(it item) tea.Cmd {
 	srv := *it.mcp
-	sc := m.targetScope(it.st)
-	f, ok := m.editableFile(sc)
+	var off bool
+	saved, ok := m.rewrite(m.targetScope(it.st), func(f *store.File) error {
+		var err error
+		off, err = mcp.Toggle(f, m.cwd, srv)
+		return err
+	})
 	if !ok {
 		return nil
 	}
-	fresh, err := store.Open(sc, m.cwd)
-	if err != nil {
-		m.setStatus("Can't read "+tildify(f.Path)+": "+err.Error(), true)
-		return nil
-	}
-	off, err := mcp.Toggle(fresh, m.cwd, srv)
-	if err != nil {
-		m.setStatus(err.Error(), true)
-		return nil
-	}
-	if err := fresh.Save(); err != nil {
-		m.setStatus("Save failed: "+err.Error(), true)
-		return nil
-	}
-	m.files[sc] = fresh
 	state := "on"
 	if off {
 		state = "off"
 	}
-	msg := fmt.Sprintf("Turned %s %s in %s", srv.Name, state, tildify(f.Path))
+	msg := fmt.Sprintf("Turned %s %s in %s", srv.Name, state, tildify(saved.Path))
 	if !off {
 		if other, still := mcp.DisabledIn(srv, m.files, m.cwd); still {
 			msg += fmt.Sprintf(". Still off: the %s file also lists it", other)

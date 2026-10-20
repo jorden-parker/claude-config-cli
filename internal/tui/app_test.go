@@ -602,8 +602,11 @@ func TestSaveValueReconcilesPermissionLists(t *testing.T) {
 	m := newModel(cwd)
 	f := m.files[store.ScopeUser]
 	f.Set("permissions.allow", []any{"Bash(npm *)", "Read"})
+	if err := f.Save(); err != nil {
+		t.Fatal(err)
+	}
 	st := m.sch.Get("permissions.deny")
-	m.saveValue(st, f, []string{"Bash", "Bash"})
+	m.saveValue(st, store.ScopeUser, []string{"Bash", "Bash"})
 	if m.statusErr || !strings.Contains(m.status, `removed "Bash(npm *)" from permissions.allow`) {
 		t.Fatalf("status = %q (err=%v)", m.status, m.statusErr)
 	}
@@ -618,8 +621,8 @@ func TestSaveValueReconcilesPermissionLists(t *testing.T) {
 		t.Fatalf("deny = %v", v)
 	}
 	// Ordinary keys take the plain path.
-	m.saveValue(m.sch.Get("model"), f, "opus")
-	if v, _ := f.Get("model"); v != "opus" {
+	m.saveValue(m.sch.Get("model"), store.ScopeUser, "opus")
+	if v, _ := m.files[store.ScopeUser].Get("model"); v != "opus" {
 		t.Fatal("model not saved")
 	}
 }

@@ -125,13 +125,31 @@ func (m *model) toggleTool(st *schema.Setting) tea.Cmd {
 		m.setStatus("Can't edit a settings file that failed to load: "+err.Error(), true)
 		return nil
 	}
-	f := m.files[sc]
-	rules, err := toolRules(f)
-	if err != nil {
-		m.setStatus(err.Error(), true)
+	name := toolName(st)
+	var state string
+	var removed map[string][]string
+	saved, ok := m.rewrite(sc, func(f *store.File) error {
+		rules, err := toolRules(f)
+		if err != nil {
+			return err
+		}
+		var next []string
+		next, state = toggledToolRules(rules, name)
+		removed, err = perm.Reconcile(f, perm.Deny, next)
+		return err
+	})
+	if !ok {
 		return nil
 	}
-	name := toolName(st)
+	msg := fmt.Sprintf("Turned %s %s in %s", name, state, tildify(saved.Path))
+	if note := perm.Describe(removed); note != "" {
+		msg += "; " + note
+	}
+	m.setStatus(msg, false)
+	return m.afterWrite()
+}
+
+func toggledToolRules(rules []string, name string) ([]string, string) {
 	next := make([]string, 0, len(rules)+1)
 	disabled := false
 	for _, rule := range rules {
@@ -141,37 +159,10 @@ func (m *model) toggleTool(st *schema.Setting) tea.Cmd {
 			next = append(next, rule)
 		}
 	}
-	state := "on"
-	if !disabled {
-		next = append(next, name)
-		state = "off"
+	if disabled {
+		return next, "on"
 	}
-	// Work on a copy so a failed save does not change the displayed state.
-	var data map[string]any
-	if err := jsonUnmarshal(store.Format(f.Data), &data); err != nil {
-		m.setStatus(err.Error(), true)
-		return nil
-	}
-	updated := *f
-	updated.Data = data
-	// Denying the whole tool also drops its allow and ask rules, which could
-	// never match again.
-	removed, err := perm.Reconcile(&updated, perm.Deny, next)
-	if err != nil {
-		m.setStatus(err.Error(), true)
-		return nil
-	}
-	if err := updated.Save(); err != nil {
-		m.setStatus("Save failed: "+err.Error(), true)
-		return nil
-	}
-	m.files[sc] = &updated
-	msg := fmt.Sprintf("Turned %s %s in %s", name, state, tildify(f.Path))
-	if note := perm.Describe(removed); note != "" {
-		msg += "; " + note
-	}
-	m.setStatus(msg, false)
-	return m.afterWrite()
+	return append(next, name), "off"
 }
 
 func (m *model) toolDoc(st *schema.Setting, w int) string {

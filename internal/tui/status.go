@@ -300,11 +300,7 @@ func (m *model) statusToggleUse() tea.Cmd {
 	var msg string
 	if err == nil && statusline.On(&staged) {
 		if err = statusline.Disable(&staged, &cfg); err == nil {
-			err = staged.Save()
-		}
-		msg = "Status line off. Removed statusLine from " + tildify(staged.Path)
-		if v, ok := staged.Get("statusLine"); ok {
-			msg = "Status line off. Put back " + short(statusline.CommandOf(v), 40) + " in " + tildify(staged.Path)
+			return m.statusTurnedOff(sc, &staged, &cfg)
 		}
 	} else if err == nil {
 		command := statusline.Command(sc, m.cwd)
@@ -321,13 +317,30 @@ func (m *model) statusToggleUse() tea.Cmd {
 			return func() tea.Msg { return statusActivateMsg{id: id, err: check(command, cwd)} }
 		}
 	}
-	if err != nil {
-		m.setStatus("Not saved: "+err.Error(), true)
+	m.setStatus("Not saved: "+err.Error(), true)
+	return nil
+}
+
+func (m *model) statusTurnedOff(sc store.Scope, staged *store.File, cfg *statusline.Config) tea.Cmd {
+	saved, ok := m.rewrite(sc, func(f *store.File) error { return copyStatusLine(staged, f) })
+	if !ok {
 		return nil
 	}
-	m.files[sc], m.sl.cfg = &staged, &cfg
+	msg := "Status line off. Removed statusLine from " + tildify(saved.Path)
+	if v, ok := saved.Get("statusLine"); ok {
+		msg = "Status line off. Put back " + short(statusline.CommandOf(v), 40) + " in " + tildify(saved.Path)
+	}
+	m.sl.cfg = cfg
 	m.setStatus(msg, false)
 	return m.statusRefresh(slUse)
+}
+
+func copyStatusLine(from, to *store.File) error {
+	if v, ok := from.Get("statusLine"); ok {
+		return to.Set("statusLine", v)
+	}
+	to.Unset("statusLine")
+	return nil
 }
 
 // statusActivated finishes an activation: a passing check saves the companion
@@ -341,15 +354,16 @@ func (m *model) statusActivated(msg statusActivateMsg) tea.Cmd {
 	m.sl.activation, m.mode = nil, modeBrowse
 	err := msg.err
 	if err == nil {
-		if err = statusline.Save(a.path, a.cfg); err == nil {
-			err = a.staged.Save()
-		}
+		err = statusline.Save(a.path, a.cfg)
 	}
 	if err != nil {
 		m.setStatus("Not saved: "+err.Error(), true)
 		return nil
 	}
-	m.files[a.scope], m.sl.cfg = a.staged, a.cfg
+	if _, ok := m.rewrite(a.scope, func(f *store.File) error { return copyStatusLine(a.staged, f) }); !ok {
+		return nil
+	}
+	m.sl.cfg = a.cfg
 	m.setStatus(a.message, false)
 	return m.statusRefresh(slUse)
 }

@@ -350,6 +350,8 @@ the old file intact. Existing symlinks are followed and kept; dangling links
 and non-regular files (directories, pipes) are refused. Hard links and extended
 metadata (ACLs, xattrs) are not preserved. This does not prevent conflicting
 edits from other programs, and it does not make multi-file changes atomic.
+The editor rereads a file just before each save and applies only your change,
+so edits made meanwhile by Claude Code or another editor are kept.
 
 ## Recipe: caveman mode with hooks and the status line badge
 

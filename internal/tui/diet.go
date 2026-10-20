@@ -152,11 +152,7 @@ func (m *model) dietSet(a diet.Apply) tea.Cmd {
 	if strings.HasPrefix(a.Key, "env.") {
 		return m.saveEnv(st, v, false)
 	}
-	f, ok := m.editableFile(sc)
-	if !ok {
-		return nil
-	}
-	return m.saveValue(st, f, v)
+	return m.saveValue(st, sc, v)
 }
 
 // applySetting is the catalogue entry for a key, or a stand-in for an env var.
