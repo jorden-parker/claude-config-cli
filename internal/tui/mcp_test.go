@@ -238,6 +238,63 @@ func TestMCPSearchFindsServers(t *testing.T) {
 	}
 }
 
+func TestMCPToggleKeepsExternalChangesToClaudeJSON(t *testing.T) {
+	m, cwd := mcpModel(t)
+	m.scope = store.ScopeUser
+	otherProject := filepath.Join(t.TempDir(), "other.app")
+	claudeJSON := filepath.Join(os.Getenv("HOME"), ".claude.json")
+	writeJSONFile(t, claudeJSON, map[string]any{
+		"externalKey": 1,
+		"mcpServers":  map[string]any{"zed": map[string]any{"type": "http", "url": "https://example.invalid"}},
+		"projects": map[string]any{
+			cwd:          map[string]any{"mcpServers": map[string]any{"loc": map[string]any{}}, "hasTrustDialogAccepted": true},
+			otherProject: map[string]any{"hasTrustDialogAccepted": true},
+		},
+	})
+	selectKey(t, m, mcpServerPrefix+"zed")
+	pressTab(m)
+	if m.statusErr {
+		t.Fatal(m.status)
+	}
+	saved, err := store.Open(store.ScopeGlobal, cwd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.Data["externalKey"] != float64(1) {
+		t.Fatalf("externalKey = %v, want 1", saved.Data["externalKey"])
+	}
+	projects := saved.Data["projects"].(map[string]any)
+	if projects[otherProject] == nil {
+		t.Fatal("other project record was lost")
+	}
+	rec := projects[cwd].(map[string]any)
+	if !reflect.DeepEqual(rec["disabledMcpServers"], []any{"zed"}) {
+		t.Fatalf("disabledMcpServers = %v", rec["disabledMcpServers"])
+	}
+}
+
+func TestMCPToggleKeepsExternalChangesToSettingsFile(t *testing.T) {
+	m, cwd := mcpModel(t)
+	localSettings := filepath.Join(cwd, ".claude", "settings.local.json")
+	writeJSONFile(t, localSettings, map[string]any{"externalKey": "kept"})
+	m.scope = store.ScopeLocal
+	selectKey(t, m, mcpServerPrefix+"fs")
+	pressTab(m)
+	if m.statusErr {
+		t.Fatal(m.status)
+	}
+	saved, err := store.Open(store.ScopeLocal, cwd)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := saved.Get("externalKey"); got != "kept" {
+		t.Fatalf("externalKey = %v, want kept", got)
+	}
+	if got, _ := saved.Get("disabledMcpjsonServers"); !reflect.DeepEqual(got, []any{"fs"}) {
+		t.Fatalf("disabledMcpjsonServers = %v", got)
+	}
+}
+
 func TestMCPUnsetExplainsTabAndDocsURL(t *testing.T) {
 	m, _ := mcpModel(t)
 	selectKey(t, m, mcpServerPrefix+"fs")

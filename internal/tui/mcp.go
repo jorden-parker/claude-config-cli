@@ -61,23 +61,21 @@ func (m *model) toggleMCP(it item) tea.Cmd {
 	if !ok {
 		return nil
 	}
-	var data map[string]any
-	if err := jsonUnmarshal(store.Format(f.Data), &data); err != nil {
-		m.setStatus(err.Error(), true)
+	fresh, err := store.Open(sc, m.cwd)
+	if err != nil {
+		m.setStatus("Can't read "+tildify(f.Path)+": "+err.Error(), true)
 		return nil
 	}
-	updated := *f
-	updated.Data = data
-	off, err := mcp.Toggle(&updated, m.cwd, srv)
+	off, err := mcp.Toggle(fresh, m.cwd, srv)
 	if err != nil {
 		m.setStatus(err.Error(), true)
 		return nil
 	}
-	if err := updated.Save(); err != nil {
+	if err := fresh.Save(); err != nil {
 		m.setStatus("Save failed: "+err.Error(), true)
 		return nil
 	}
-	m.files[sc] = &updated
+	m.files[sc] = fresh
 	state := "on"
 	if off {
 		state = "off"
