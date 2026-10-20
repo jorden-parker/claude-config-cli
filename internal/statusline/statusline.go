@@ -313,7 +313,11 @@ func Render(configPath string, input []byte) string {
 	if c.Inherited != "" && c.Existing != ExistingHidden && !IsOurs(c.Inherited) {
 		out, _ = RunInherited(c.Inherited, input)
 	}
-	return Compose(c, input, out, time.Now())
+	own := input
+	if c.showsLimits() {
+		own = withRememberedLimits(input, limitsCachePath(), time.Now())
+	}
+	return Compose(c, own, out, time.Now())
 }
 
 // CheckRender is what `render --check` does: read the config and compose

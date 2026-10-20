@@ -197,6 +197,12 @@ user settings, `.claude/ccfg-statusline.json` for project settings, and
 fails, times out after 3 seconds, or prints nothing, it is left out and the
 rest still renders.
 
+Claude Code only sends rate limits after a session's first response, so a new
+conversation would start with those fields blank. When you show a 5-hour or
+7-day field, the renderer remembers the last rate limits it saw, in
+`ccfg/rate-limits.json` under your user cache directory, and shows them until
+the session sends its own. A window whose reset time has passed shows 0%.
+
 Spaces at either end of the existing command's rows are trimmed where they meet
 your fields, so the separator is the only gap and the rows line up. A run of
 spaces anywhere in the line becomes one space, in the existing command's output
