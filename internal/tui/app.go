@@ -20,6 +20,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/jorden-parker/claude-config-cli/internal/match"
+	"github.com/jorden-parker/claude-config-cli/internal/mcp"
 	"github.com/jorden-parker/claude-config-cli/internal/perm"
 	"github.com/jorden-parker/claude-config-cli/internal/schema"
 	"github.com/jorden-parker/claude-config-cli/internal/statusline"
@@ -57,6 +58,7 @@ type item struct {
 	tool    bool
 	off     bool     // tool is disabled by a deny rule in some file
 	diet    *dietRow // checklist row; nil for every other row
+	mcp     *mcp.Server
 }
 
 // label is the text shown for the row: its short name, or the full key.
@@ -435,6 +437,10 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.setStatus("Tools are turned on and off with tab. Nothing to remove.", false)
 				return m, nil
 			}
+			if isMCPServer(st) {
+				m.setStatus("MCP servers are turned on and off with tab. Nothing to remove.", false)
+				return m, nil
+			}
 			if isStatus(st) {
 				m.setStatus("Status line rows change with tab. Nothing to remove.", false)
 				return m, nil
@@ -461,6 +467,9 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				if toolName(st) != "" {
 					url = "https://code.claude.com/docs/en/tools-reference"
+				}
+				if isMCPServer(st) {
+					url = mcpDocURL
 				}
 				if isStatus(st) {
 					url = statusline.DocURL
@@ -601,6 +610,9 @@ func (m *model) startEdit() tea.Cmd {
 	if isDiet(st) {
 		return m.dietAct()
 	}
+	if it, ok := m.selectedItem(); ok && it.mcp != nil {
+		return m.toggleMCP(it)
+	}
 	if toolName(st) != "" {
 		return m.toggleTool(st)
 	}
@@ -636,6 +648,9 @@ func (m *model) cycleValue() tea.Cmd {
 	}
 	if isDiet(st) {
 		return m.dietAct()
+	}
+	if it, ok := m.selectedItem(); ok && it.mcp != nil {
+		return m.toggleMCP(it)
 	}
 	if toolName(st) != "" {
 		return m.toggleTool(st)
@@ -799,6 +814,11 @@ func (m *model) refreshDoc() {
 		m.doc.GotoTop()
 		return
 	}
+	if it, _ := m.selectedItem(); it.mcp != nil {
+		m.doc.SetContent(lipgloss.NewStyle().Width(w).Render(m.mcpDoc(it, w)))
+		m.doc.GotoTop()
+		return
+	}
 	if toolName(st) != "" {
 		m.doc.SetContent(lipgloss.NewStyle().Width(w).Render(m.toolDoc(st, w)))
 		m.doc.GotoTop()
@@ -921,7 +941,7 @@ func (m *model) hints() []hint {
 		h = append(h, hint{"tab", "change"}, hint{"J K", "reorder"}, hint{"p", "run preview"}, back, hint{"s", "target file"}, hint{"/", "find a field"}, hint{"[ ]", "section"})
 	} else if isDiet(st) {
 		h = append(h, hint{"enter", m.dietVerb()}, back, hint{"s", "target file"}, hint{"[ ]", "section"})
-	} else if toolName(st) != "" {
+	} else if toolName(st) != "" || isMCPServer(st) {
 		h = append(h, hint{"tab", "turn on/off"}, back, hint{"s", "target file"}, hint{"/", "search all"}, hint{"[ ]", "section"})
 	} else if m.onGroup() {
 		h = append(h, hint{"enter tab", "open"}, back, hint{"s", "target file"}, hint{"/", "search all"}, hint{"[ ]", "section"})
@@ -1075,6 +1095,8 @@ func (m *model) listFooter(width int) string {
 		left = "✓ applied ○ not yet ▲ warning ◇ info"
 	case toolName(m.selected()) != "":
 		left = "off = listed in permissions.deny"
+	case isMCPServer(m.selected()):
+		left = "off = turned off for Claude Code"
 	case m.section() == envSection:
 		left = "✿ strings, with roots"
 	case isStatus(m.selected()) && statusline.On(m.files[m.scope]):

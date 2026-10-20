@@ -129,6 +129,14 @@ func (m *model) levelItems() []list.Item {
 		}
 		out = append(out, m.toolItems()...)
 	}
+	if len(m.path) == 0 && m.section() == mcpSection {
+		if rows := m.mcpServerItems(); len(rows) > 0 {
+			out = append(out, item{header: true, section: "Turn servers on or off"})
+			out = append(out, rows...)
+		} else {
+			out = append(out, item{header: true, section: "No MCP servers found in .mcp.json or ~/.claude.json"})
+		}
+	}
 	return out
 }
 
@@ -155,6 +163,7 @@ func (m *model) searchItems() []list.Item {
 			out = append(out, li)
 		}
 	}
+	out = append(out, m.mcpServerItems()...)
 	return append(out, m.toolItems()...)
 }
 
@@ -232,6 +241,9 @@ func (m *model) reveal(key string) {
 	}
 	if strings.HasPrefix(key, "statusline.") {
 		section = statusSection
+	}
+	if strings.HasPrefix(key, mcpServerPrefix) {
+		section = mcpSection
 	}
 	if st := m.sch.Get(key); st != nil {
 		section = st.Section
@@ -409,6 +421,13 @@ func (m *model) sectionCount(section string) int {
 	if section == toolsSection {
 		for i := range toolSettings {
 			if m.toolDeniedIn(&toolSettings[i]) != "" {
+				n++
+			}
+		}
+	}
+	if section == mcpSection {
+		for _, li := range m.mcpServerItems() {
+			if li.(item).off {
 				n++
 			}
 		}
