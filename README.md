@@ -307,12 +307,61 @@ ccfg sync                       # refresh the list of settings from the official
 ccfg sync --check               # only report what the docs changed (exit 1 on drift)
 ccfg check                      # find permission rules that contradict each other
 ccfg diet                       # the context diet checklist: applied, not applied, traps (--json)
+ccfg profile                    # list the low-cost profile with the reason for each setting
+ccfg profile install            # merge the low-cost profile into your user settings
 ```
 
 Scopes: `user` (default), `project`, `local`, `global`.
 
 `ccfg ls` includes the full description of each setting. Use `ccfg doc KEY`
 for its description, allowed values, default, scope, and example.
+
+## Low-cost profile
+
+`ccfg profile install` writes seven settings that lower cost and token use
+into one settings file (`~/.claude/settings.json` unless you pass `-s project`
+or `-s local`):
+
+```sh
+ccfg snapshot ~/before-low-cost.json   # optional: lets "ccfg restore" undo the install
+ccfg profile                           # read the settings and reasons first
+ccfg profile install
+```
+
+How it merges:
+
+- A setting the file already has is replaced by the profile's value. The
+  output shows the value it replaced.
+- Every other setting in the file stays as it is. Variables under `env` are
+  merged one by one, so your other variables are kept.
+- A setting that the current catalogue marks as removed, deprecated, or not
+  read from that file is skipped and reported. Run `ccfg sync` first to check
+  against today's docs.
+- Claude Code applies local settings over project settings, and project
+  settings over user settings. When a file above the one you installed into
+  sets one of these keys to another value, the output names it.
+
+The settings, each taken from the official docs:
+
+| Setting                                       | Why                                                                                                                                                                                                                                                             |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model: "sonnet"`                             | "Sonnet handles most coding tasks well and costs less than Opus" ([costs](https://code.claude.com/docs/en/costs#choose-the-right-model)). Haiku is cheaper per token, but the docs describe it as the model for simple tasks.                                   |
+| `effortLevel: "medium"`                       | The docs give `medium` for "cost-sensitive work", and thinking is billed as output tokens ([effortLevel](https://code.claude.com/docs/en/settings-reference#effortlevel)). Current models already default to `medium`, so this replaces a higher saved default. |
+| `fastMode: false`                             | Fast mode gives "speed at a higher cost per token" ([fastMode](https://code.claude.com/docs/en/settings-reference#fastmode)).                                                                                                                                   |
+| `promptSuggestionEnabled: false`              | With suggestions on, Claude Code sends one more request after every response ([background token usage](https://code.claude.com/docs/en/costs#background-token-usage)).                                                                                          |
+| `awaySummaryEnabled: false`                   | The session recap "can use tokens while you're idle" ([background token usage](https://code.claude.com/docs/en/costs#background-token-usage)).                                                                                                                  |
+| `env.CLAUDE_CODE_SUBAGENT_MODEL: "haiku"`     | A subagent runs on the session's model unless something names another. This makes Haiku the default; a subagent that names its own model keeps it ([sub-agents](https://code.claude.com/docs/en/sub-agents#choose-a-model)).                                    |
+| `env.CLAUDE_CODE_DISABLE_TERMINAL_TITLE: "1"` | Skips "the background small/fast-model request" that generates a session title ([env-vars](https://code.claude.com/docs/en/env-vars)). The terminal title stops updating.                                                                                       |
+
+Things the profile does not change, and why:
+
+- Effort you saved with `/effort` for one model (stored under `modelSettings`)
+  still wins over `effortLevel`. Set `maxEffortLevel` yourself for a hard cap.
+- `alwaysThinkingEnabled` and `MAX_THINKING_TOKENS` are left out: the docs say
+  they have no effect on Opus 5.5, Sonnet 5.5, Haiku 5.5, and the Fable models.
+- Prompt caching, tool search, and idle compaction are left at their defaults,
+  which already save tokens.
+- `ANTHROPIC_MODEL` in your shell applies over the `model` key.
 
 ## Snapshot and restore
 
@@ -452,6 +501,12 @@ go run ./cmd/ccfg sync --embed    # or: go generate ./internal/schema
 go test ./...
 tools/check-tools.sh              # optional: asks your installed Claude Code to validate every tool name
 ```
+
+`.github/workflows/catalogue.yml` runs the first two commands every Monday
+and opens a pull request when the docs changed the catalogue. The run fails
+when the docs change shape, when the Tools pane is out of date, or when a
+setting named in the context diet, the low-cost profile, or the environment
+variable choices is no longer a current setting in the docs.
 
 `--embed` fails if the Tools pane disagrees with the tools reference. The
 hand-curated facts the reference gives only in prose (model aliases, built-in
