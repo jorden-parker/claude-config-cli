@@ -159,3 +159,55 @@ func TestApplySkipsSettingsTheScopeCannotHold(t *testing.T) {
 		}
 	}
 }
+
+func TestRemoveDeletesProfileValuesAndKeepsChangedOnes(t *testing.T) {
+	file := openUserSettings(t, `{"theme":"dark","env":{"FOO":"bar"}}`)
+	Apply(file, LowCost, loadEmbeddedCatalogue(t))
+	if err := file.Set("model", "opus"); err != nil {
+		t.Fatal(err)
+	}
+
+	outcomes := Remove(file, LowCost)
+
+	if len(outcomes) != len(LowCost) {
+		t.Fatalf("%d outcomes for %d defaults", len(outcomes), len(LowCost))
+	}
+	if model, _ := file.Get("model"); model != "opus" {
+		t.Errorf("model = %v, want the value changed after install left alone", model)
+	}
+	for _, lowCostDefault := range LowCost[1:] {
+		if leftover, isSet := file.Get(lowCostDefault.Key); isSet {
+			t.Errorf("%s = %v is still set", lowCostDefault.Key, leftover)
+		}
+	}
+	if theme, _ := file.Get("theme"); theme != "dark" {
+		t.Errorf("theme = %v, want it kept", theme)
+	}
+	if kept, _ := file.Get("env.FOO"); kept != "bar" {
+		t.Errorf("env.FOO = %v, want it kept", kept)
+	}
+	if outcomes[0].SkipReason == "" || outcomes[1].SkipReason != "" {
+		t.Errorf("model should be skipped and effortLevel removed: %+v", outcomes[:2])
+	}
+}
+
+func TestRemoveLeavesNoEmptyEnvironmentBehind(t *testing.T) {
+	file := openUserSettings(t, `{}`)
+	Apply(file, LowCost, loadEmbeddedCatalogue(t))
+
+	Remove(file, LowCost)
+
+	if len(file.Data) != 0 {
+		t.Errorf("settings after install and uninstall = %v, want empty", file.Data)
+	}
+}
+
+func TestRemoveSkipsSettingsThatAreNotSet(t *testing.T) {
+	file := openUserSettings(t, `{"theme":"dark"}`)
+
+	for _, outcome := range Remove(file, LowCost) {
+		if outcome.SkipReason == "" || outcome.HasPrevious {
+			t.Errorf("%s should be skipped as not set: %+v", outcome.Key, outcome)
+		}
+	}
+}

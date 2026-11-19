@@ -89,6 +89,9 @@ func (m *model) levelItems() []list.Item {
 	if m.section() == dietSection {
 		return m.dietItems()
 	}
+	if m.section() == profileSection {
+		return m.profileItems()
+	}
 	prefix := m.levelPrefix()
 	parents := m.parents()
 	seen := map[string]bool{}

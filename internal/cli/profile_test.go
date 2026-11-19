@@ -122,3 +122,84 @@ func TestProfileInstallFailsWhenNothingCanBeWritten(t *testing.T) {
 		t.Fatalf("the global file was written: %v", statErr)
 	}
 }
+
+func TestProfileUninstallRemovesWhatInstallWrote(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	userPath := seedUser(t, home, `{"theme":"dark","env":{"FOO":"bar"}}`)
+	if out, err := runProfile(t, "install", "-C", project); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	out, err := runProfile(t, "uninstall", "-C", project)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	settings := readSettings(t, userPath)
+	environment := settings["env"].(map[string]any)
+	if len(settings) != 2 || settings["theme"] != "dark" || len(environment) != 1 || environment["FOO"] != "bar" {
+		t.Errorf("settings after uninstall = %v, want only the user's own", settings)
+	}
+	if !strings.Contains(out, "removed model") || !strings.Contains(out, userPath) {
+		t.Errorf("output should name the removed setting and the file:\n%s", out)
+	}
+}
+
+func TestProfileUninstallKeepsValuesChangedAfterInstall(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	userPath := seedUser(t, home, `{"model":"opus","fastMode":false}`)
+
+	out, err := runProfile(t, "uninstall", "-C", project)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	settings := readSettings(t, userPath)
+	if settings["model"] != "opus" {
+		t.Errorf("model = %v, want the user's value kept", settings["model"])
+	}
+	if _, isSet := settings["fastMode"]; isSet {
+		t.Errorf("fastMode holds the profile's value and should be removed: %v", settings)
+	}
+	if !strings.Contains(out, `kept model = "opus"`) {
+		t.Errorf("output should say model was kept:\n%s", out)
+	}
+}
+
+func TestProfileUninstallWritesNothingWhenNotInstalled(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+
+	out, err := runProfile(t, "uninstall", "-C", project)
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if _, statErr := os.Stat(filepath.Join(home, ".claude", "settings.json")); !os.IsNotExist(statErr) {
+		t.Fatalf("uninstalling created the settings file: %v", statErr)
+	}
+	if !strings.Contains(out, "nothing to remove") {
+		t.Errorf("output should say nothing was removed:\n%s", out)
+	}
+}
+
+func TestProfileUninstallHonoursScope(t *testing.T) {
+	home, project := t.TempDir(), t.TempDir()
+	t.Setenv("HOME", home)
+	userPath := seedUser(t, home, `{"model":"sonnet"}`)
+	if out, err := runProfile(t, "install", "--scope", "local", "-C", project); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	if out, err := runProfile(t, "uninstall", "--scope", "local", "-C", project); err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+
+	if local := readSettings(t, filepath.Join(project, ".claude", "settings.local.json")); len(local) != 0 {
+		t.Errorf("local settings = %v, want empty", local)
+	}
+	if user := readSettings(t, userPath); user["model"] != "sonnet" {
+		t.Errorf("user settings were changed: %v", user)
+	}
+}
