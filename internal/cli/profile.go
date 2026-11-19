@@ -24,7 +24,8 @@ func profileCmd() *cobra.Command {
 official page it comes from. Nothing is changed.
 
   ` + name + ` profile            list the profile
-  ` + name + ` profile install    merge it into your user settings`,
+  ` + name + ` profile install    merge it into your user settings
+  ` + name + ` profile uninstall  remove it from your user settings`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			out := cmd.OutOrStdout()
@@ -46,15 +47,7 @@ from that file is skipped. Run "` + name + ` snapshot FILE" first to be able to
 undo the install with "` + name + ` restore FILE".`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			scope := store.ScopeUser
-			if flagScope != "" {
-				parsedScope, err := store.ParseScope(flagScope)
-				if err != nil {
-					return err
-				}
-				scope = parsedScope
-			}
-			file, err := store.Open(scope, cwd())
+			file, err := openProfileTarget()
 			if err != nil {
 				return err
 			}
@@ -73,13 +66,70 @@ undo the install with "` + name + ` restore FILE".`,
 				return errors.New("nothing was installed")
 			}
 			fmt.Fprintf(out, "→ %s\n", file.Path)
-			reportOverridingFiles(out, scope, written)
+			reportOverridingFiles(out, file.Scope, written)
 			return nil
 		},
 	}
-	install.Flags().StringVarP(&flagScope, "scope", "s", "", "user | project | local")
-	show.AddCommand(install)
+	uninstall := &cobra.Command{
+		Use:   "uninstall",
+		Short: "Remove the low-cost profile from one settings file (default: user settings)",
+		Long: `Remove every setting of the low-cost profile that still holds the profile's
+value. A setting you changed after the install stays as it is, and so does
+every other setting in the file.
+
+A value the install replaced is not put back. To get it back, restore a
+snapshot taken before the install with "` + name + ` restore FILE".`,
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			file, err := openProfileTarget()
+			if err != nil {
+				return err
+			}
+			outcomes := profile.Remove(file, profile.LowCost)
+			out := cmd.OutOrStdout()
+			hasRemoved := false
+			for _, outcome := range outcomes {
+				fmt.Fprintln(out, describeRemoval(outcome))
+				hasRemoved = hasRemoved || outcome.SkipReason == ""
+			}
+			if !hasRemoved {
+				fmt.Fprintf(out, "nothing to remove from %s\n", file.Path)
+				return nil
+			}
+			if err := file.Save(); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "→ %s\n", file.Path)
+			return nil
+		},
+	}
+	for _, command := range []*cobra.Command{install, uninstall} {
+		command.Flags().StringVarP(&flagScope, "scope", "s", "", "user | project | local")
+	}
+	show.AddCommand(install, uninstall)
 	return show
+}
+
+func openProfileTarget() (*store.File, error) {
+	scope := store.ScopeUser
+	if flagScope != "" {
+		parsedScope, err := store.ParseScope(flagScope)
+		if err != nil {
+			return nil, err
+		}
+		scope = parsedScope
+	}
+	return store.Open(scope, cwd())
+}
+
+func describeRemoval(outcome profile.Outcome) string {
+	switch {
+	case outcome.SkipReason == "":
+		return "removed " + outcome.Key
+	case outcome.HasPrevious:
+		return fmt.Sprintf("kept %s = %s  (%s)", outcome.Key, store.Format(outcome.Previous), outcome.SkipReason)
+	}
+	return fmt.Sprintf("%s  (%s)", outcome.Key, outcome.SkipReason)
 }
 
 func describeOutcome(outcome profile.Outcome) string {

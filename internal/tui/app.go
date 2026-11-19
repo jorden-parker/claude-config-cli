@@ -148,7 +148,7 @@ func newModel(cwd string) *model {
 	m.st = newStyles(true)
 	m.reload()
 	m.sections = append([]string(nil), m.sch.Sections()...)
-	m.sections = append(m.sections, envSection, statusSection, dietSection)
+	m.sections = append(m.sections, envSection, statusSection, dietSection, profileSection)
 	if !contains(m.sections, toolsSection) {
 		m.sections = append(m.sections, toolsSection)
 	}
@@ -471,6 +471,9 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.setStatus("Context diet rows change with enter. Nothing to remove.", false)
 				return m, nil
 			}
+			if isProfile(st) {
+				return m, m.profileUninstall()
+			}
 			if st == nil {
 				return m, nil
 			}
@@ -498,6 +501,9 @@ func (m *model) updateBrowse(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				if isDiet(st) {
 					url = m.dietURL()
+				}
+				if profileDefault, isFound := m.selectedProfileDefault(); isFound {
+					url = profileDefault.DocURL
 				}
 				openURL(url)
 				m.setStatus("Opened docs in your browser: "+url, false)
@@ -625,6 +631,9 @@ func (m *model) startEdit() tea.Cmd {
 	if isDiet(st) {
 		return m.dietAct()
 	}
+	if isProfile(st) {
+		return m.profileInstall()
+	}
 	if it, ok := m.selectedItem(); ok && it.mcp != nil {
 		return m.toggleMCP(it)
 	}
@@ -663,6 +672,9 @@ func (m *model) cycleValue() tea.Cmd {
 	}
 	if isDiet(st) {
 		return m.dietAct()
+	}
+	if isProfile(st) {
+		return m.profileInstall()
 	}
 	if it, ok := m.selectedItem(); ok && it.mcp != nil {
 		return m.toggleMCP(it)
@@ -823,6 +835,11 @@ func (m *model) refreshDoc() {
 		m.doc.GotoTop()
 		return
 	}
+	if isProfile(st) {
+		m.doc.SetContent(m.profileDoc(w))
+		m.doc.GotoTop()
+		return
+	}
 	if it, _ := m.selectedItem(); it.mcp != nil {
 		m.doc.SetContent(lipgloss.NewStyle().Width(w).Render(m.mcpDoc(it, w)))
 		m.doc.GotoTop()
@@ -950,6 +967,8 @@ func (m *model) hints() []hint {
 		h = append(h, hint{"tab", "change"}, hint{"J K", "reorder"}, hint{"p", "run preview"}, back, hint{"s", "target file"}, hint{"/", "find a field"}, hint{"[ ]", "section"})
 	} else if isDiet(st) {
 		h = append(h, hint{"enter", m.dietVerb()}, back, hint{"s", "target file"}, hint{"[ ]", "section"})
+	} else if isProfile(st) {
+		h = append(h, hint{"enter", "install all"}, hint{"u", "uninstall"}, back, hint{"s", "target file"}, hint{"[ ]", "section"})
 	} else if toolName(st) != "" || isMCPServer(st) {
 		h = append(h, hint{"tab", "turn on/off"}, back, hint{"s", "target file"}, hint{"/", "search all"}, hint{"[ ]", "section"})
 	} else if m.onGroup() {
@@ -1102,6 +1121,8 @@ func (m *model) listFooter(width int) string {
 		left = "filter: " + l.FilterValue()
 	case isDiet(m.selected()):
 		left = "✓ applied ○ not yet ▲ warning ◇ info"
+	case isProfile(m.selected()):
+		left = "installed = the target file holds the profile's value"
 	case toolName(m.selected()) != "":
 		left = "off = listed in permissions.deny"
 	case isMCPServer(m.selected()):

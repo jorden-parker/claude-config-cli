@@ -256,6 +256,16 @@ user, with `~/.claude.json` for global keys. It also counts the lines in
 `~/.claude.json`, and reads the `model:` line of subagent files. It never runs
 Claude Code, and it changes only the file you choose.
 
+### Low-cost profile
+
+Open **Low-cost profile** in the section list to read the seven settings of
+the [low-cost profile](#low-cost-profile-1), each with its reason, the files
+that set it, and whether the target file holds the profile's value.
+
+- `enter` or `tab` installs all seven into the target file
+- `u` removes the ones that still hold the profile's value
+- `s` changes the target file, `o` opens the docs page for the selected row
+
 ### MCP servers
 
 Open **MCP servers** in the section list. Below the MCP settings keys, every
@@ -309,6 +319,7 @@ ccfg check                      # find permission rules that contradict each oth
 ccfg diet                       # the context diet checklist: applied, not applied, traps (--json)
 ccfg profile                    # list the low-cost profile with the reason for each setting
 ccfg profile install            # merge the low-cost profile into your user settings
+ccfg profile uninstall          # remove the profile's settings that still hold its values
 ```
 
 Scopes: `user` (default), `project`, `local`, `global`.
@@ -340,6 +351,17 @@ How it merges:
 - Claude Code applies local settings over project settings, and project
   settings over user settings. When a file above the one you installed into
   sets one of these keys to another value, the output names it.
+
+To uninstall:
+
+```sh
+ccfg profile uninstall                 # same -s flag as install
+```
+
+- A setting that still holds the profile's value is removed, so Claude Code
+  goes back to its default or to a value from another file.
+- A setting you changed after the install stays as it is.
+- A value the install replaced is not put back. Restore the snapshot for that.
 
 The settings, each taken from the official docs:
 

@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"reflect"
 	"strings"
 
 	"github.com/jorden-parker/claude-config-cli/internal/schema"
@@ -78,6 +79,27 @@ func Apply(file *store.File, defaults []Default, catalogue *schema.Schema) []Out
 		if outcome.SkipReason == "" {
 			if err := file.Set(profileDefault.Key, profileDefault.Value); err != nil {
 				outcome.SkipReason = err.Error()
+			}
+		}
+		outcomes = append(outcomes, outcome)
+	}
+	return outcomes
+}
+
+func Remove(file *store.File, defaults []Default) []Outcome {
+	outcomes := make([]Outcome, 0, len(defaults))
+	for _, profileDefault := range defaults {
+		outcome := Outcome{Key: profileDefault.Key, Value: profileDefault.Value}
+		outcome.Previous, outcome.HasPrevious = file.Get(profileDefault.Key)
+		switch {
+		case !outcome.HasPrevious:
+			outcome.SkipReason = "not set"
+		case !reflect.DeepEqual(outcome.Previous, profileDefault.Value):
+			outcome.SkipReason = "not the profile's value"
+		default:
+			file.Unset(profileDefault.Key)
+			if environment, isObject := file.Data["env"].(map[string]any); isObject && len(environment) == 0 {
+				file.Unset("env")
 			}
 		}
 		outcomes = append(outcomes, outcome)
