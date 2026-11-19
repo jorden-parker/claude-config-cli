@@ -1,0 +1,37 @@
+name: catalogue
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Rebuild the embedded catalogue from the official docs
+        run: go run ./cmd/ccfg --no-cache sync --embed
+      - name: Check the hand-written lists against the new catalogue
+        run: go test ./...
+      - name: Open a pull request when the catalogue changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- internal/schema/schema.json; then
+            exit 0
+          fi
+          branch="catalogue/$(date -u +%F)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "chore: sync the settings catalogue from the docs ($(date -u +%F))" -- internal/schema/schema.json
+          git push origin "$branch"
+          gh pr create --fill --head "$branch"
