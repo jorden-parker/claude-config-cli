@@ -13,7 +13,11 @@
       "default": "unset, so the advisor is off",
       "desc": "Pick which model answers when Claude calls the server-side advisor tool. Unset it to turn the advisor off. The advisor must be at least as capable as your main model. See Choose an advisor model for the accepted pairings and what happens when you pick one that isn't accepted.",
       "kind": "enum-or-string",
-      "options": ["fable", "opus", "sonnet"],
+      "options": [
+        "fable",
+        "opus",
+        "sonnet"
+      ],
       "optionHelp": {},
       "example": "{\n  \"advisorModel\": \"opus\"\n}",
       "deprecated": "",
@@ -84,7 +88,10 @@
       "default": "`\"prefix\"`",
       "desc": "Choose how `availableModels` entries match model IDs. By default a model ID entry also permits later versions that extend it, so `\"claude-opus-5\"` permits Opus 5.5. With `\"exact\"`, each model ID entry permits only the version it names, so a newer version of that model stays blocked until you list it. Requires Claude Code v2.1.283 or later.",
       "kind": "enum",
-      "options": ["prefix", "exact"],
+      "options": [
+        "prefix",
+        "exact"
+      ],
       "optionHelp": {
         "exact": "a model ID entry permits only the version it names, so `\"claude-opus-5\"` permits Opus 5 but not `claude-opus-5-5`. An entry such as `\"claude-opus-4-5\"` also permits its dated Anthropic model ID `claude-opus-4-5-20251101`. A family alias such as `\"opus\"` still permits the whole family, and `best`, `opusplan`, and `default` entries are ignored",
         "prefix": "a model ID entry permits its version and any model ID that extends it with another segment"
@@ -127,7 +134,12 @@
       "default": "unset",
       "desc": "Set a default effort level for models you haven't saved a level for. Lower levels are faster and cheaper on straightforward tasks, and higher levels reason more deeply on complex problems.",
       "kind": "enum",
-      "options": ["low", "medium", "high", "xhigh"],
+      "options": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
       "optionHelp": {
         "high": "balances token usage and intelligence",
         "low": "the least reasoning, for short, scoped, latency-sensitive tasks that aren't intelligence-sensitive",
@@ -266,7 +278,13 @@
       "default": "unset, so no cap applies",
       "desc": "Cap the effort level a session can use, leaving lower levels available. Any higher level runs at the cap instead, including one from `/effort`, the `/model` picker, `--effort`, `CLAUDE_CODE_EFFORT_LEVEL`, a skill's or subagent's `effort` frontmatter, or the model's own default. Claude Code applies the cap itself before each request, so it holds on every provider, including Amazon Bedrock, Google Cloud's Agent Platform, and Microsoft Foundry. Requires Claude Code v2.1.267 or later.",
       "kind": "enum",
-      "options": ["low", "medium", "high", "xhigh", "max"],
+      "options": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "optionHelp": {},
       "example": "{\n  \"maxEffortLevel\": \"medium\",\n  \"modelSettings\": {\n    \"claude-sonnet-4-6\": {\n      \"maxEffortLevel\": \"max\"\n    }\n  }\n}",
       "deprecated": "",
@@ -394,7 +412,13 @@
       "default": "unset, so Claude Code uses the default style",
       "desc": "Select an output style by name. An output style is a saved set of instructions that changes Claude's role, tone, and output format, such as the built-in Explanatory and Learning styles or one you wrote yourself.",
       "kind": "enum-or-string",
-      "options": ["Default", "Proactive", "Concise", "Explanatory", "Learning"],
+      "options": [
+        "Default",
+        "Proactive",
+        "Concise",
+        "Explanatory",
+        "Learning"
+      ],
       "optionHelp": {},
       "example": "{\n  \"outputStyle\": \"Explanatory\"\n}",
       "deprecated": "",
@@ -413,7 +437,10 @@
       "default": "unset, so each main-conversation request gets its default lifetime",
       "desc": "Choose how long the prompt cache holds the main conversation. This key applies to your interactive, `-p`, and Agent SDK turns, together with the helpers Claude Code runs inline with them. The one-hour lifetime keeps the cache warm across longer breaks, and the API bills each cache write at a higher rate than at the five-minute lifetime. Requires Claude Code v2.1.242 or later.",
       "kind": "enum",
-      "options": ["5m", "1h"],
+      "options": [
+        "5m",
+        "1h"
+      ],
       "optionHelp": {
         "1h": "the cache holds for an hour",
         "5m": "the cache holds for five minutes"
@@ -457,7 +484,10 @@
       "default": "unset, so each of these requests gets its default lifetime",
       "desc": "Choose how long the prompt cache holds the requests Claude Code makes outside the main conversation. This key applies to subagents, workflows, and Claude Code's own background and helper requests, such as compaction and session titles. The one-hour lifetime keeps the cache warm across longer breaks, and the API bills each cache write at a higher rate than at the five-minute lifetime. Requires Claude Code v2.1.242 or later.",
       "kind": "enum",
-      "options": ["5m", "1h"],
+      "options": [
+        "5m",
+        "1h"
+      ],
       "optionHelp": {
         "1h": "the cache holds for an hour",
         "5m": "the cache holds for five minutes"
@@ -586,7 +616,9 @@
       "default": "unset",
       "desc": "Remove auto mode from the `Shift+Tab` cycle. Any session that would otherwise start in auto mode, whether from `--permission-mode auto`, a settings file, or the built-in default, starts in `default` instead. Administrators set it in managed settings to prevent developers in their organization from using auto mode.",
       "kind": "enum",
-      "options": ["disable"],
+      "options": [
+        "disable"
+      ],
       "optionHelp": {},
       "example": "{\n  \"disableAutoMode\": \"disable\"\n}",
       "deprecated": "",
@@ -823,7 +855,9 @@
       "default": "unset",
       "desc": "Prevent anyone from entering `bypassPermissions` mode. Claude Code then rejects the `--dangerously-skip-permissions` flag, and ignores an agent definition's `permissionMode: bypassPermissions`, so the subagent runs with the parent session's permission mode.",
       "kind": "enum",
-      "options": ["disable"],
+      "options": [
+        "disable"
+      ],
       "optionHelp": {},
       "example": "{\n  \"permissions\": {\n    \"disableBypassPermissionsMode\": \"disable\"\n  }\n}",
       "deprecated": "",
@@ -1953,7 +1987,12 @@
       "default": "`\"never\"`",
       "desc": "Let an unanswered `AskUserQuestion` dialog auto-continue after a period of idle time, submitting whatever options you had already selected. Set it when you step away and want Claude to continue without you. With the default, questions wait until you answer them. For when the timer pauses or never starts, see Question auto-continue timeout.",
       "kind": "enum",
-      "options": ["60s", "5m", "10m", "never"],
+      "options": [
+        "60s",
+        "5m",
+        "10m",
+        "never"
+      ],
       "optionHelp": {},
       "example": "{\n  \"askUserQuestionTimeout\": \"5m\"\n}",
       "deprecated": "",
@@ -2076,7 +2115,10 @@
       "default": "`\"bash\"`, or `\"powershell\"` on Windows when Bash isn't available",
       "desc": "Choose whether Bash or PowerShell runs the shell commands you type with the `!` prefix in the input box, the ones Claude Code runs directly and adds to the session.",
       "kind": "enum",
-      "options": ["bash", "powershell"],
+      "options": [
+        "bash",
+        "powershell"
+      ],
       "optionHelp": {
         "bash": "Claude Code runs your `!` commands in Bash",
         "powershell": "Claude Code runs your `!` commands in PowerShell"
@@ -2098,7 +2140,12 @@
       "default": "`\"5m\"`",
       "desc": "Set the deadline for dialogs Claude Code forwards to a remote client, such as a Remote Control or SDK host, and for the approval dialog for a held cross-session message. On Claude Code v2.1.236 or later, the same deadline bounds the mid-session Fable usage-credits consent prompt in a session that may have nobody at the terminal. When no answer arrives before the deadline, Claude Code cancels the dialog and continues with its no-action default. Requires Claude Code v2.1.224 or later.",
       "kind": "enum",
-      "options": ["60s", "5m", "10m", "never"],
+      "options": [
+        "60s",
+        "5m",
+        "10m",
+        "never"
+      ],
       "optionHelp": {},
       "example": "{\n  \"dialogExpiry\": \"10m\"\n}",
       "deprecated": "",
@@ -2117,7 +2164,10 @@
       "default": "`\"normal\"`",
       "desc": "Choose the key binding mode for the input prompt.",
       "kind": "enum",
-      "options": ["normal", "vim"],
+      "options": [
+        "normal",
+        "vim"
+      ],
       "optionHelp": {
         "normal": "standard key bindings in the prompt input",
         "vim": "vim-style editing with NORMAL, INSERT, and VISUAL modes"
@@ -2199,7 +2249,10 @@
       "default": "unset",
       "desc": "In v2.1.238 through v2.1.260, setting it to `\"readline\"` made `Ctrl+W` delete back to the previous whitespace instead of only the previous word.",
       "kind": "enum",
-      "options": ["classic", "readline"],
+      "options": [
+        "classic",
+        "readline"
+      ],
       "optionHelp": {},
       "example": "",
       "deprecated": "Deprecated since v2.1.261 and has no effect. The prompt's word-editing keys always follow readline conventions, as in Bash. Claude Code still accepts `keybindingFlavor`, so a settings file that sets it stays valid.",
@@ -2572,7 +2625,12 @@
       "default": "`\"auto\"`",
       "desc": "Choose how Claude Code writes the times it shows in the interface, such as the `done 6:05 PM` at the end of each turn duration message and the timestamps in the transcript viewer. To pick a preset, run `/config` and set Time format. Requires Claude Code v2.1.257 or later.",
       "kind": "enum-or-string",
-      "options": ["auto", "12-hour", "24-hour", "24-hour-utc"],
+      "options": [
+        "auto",
+        "12-hour",
+        "24-hour",
+        "24-hour-utc"
+      ],
       "optionHelp": {
         "12-hour": "a 12-hour clock",
         "24-hour": "a 24-hour clock",
@@ -2615,7 +2673,10 @@
       "default": "unset, so Claude Code picks the renderer for you",
       "desc": "Choose the terminal UI renderer. Use `\"fullscreen\"` for the flicker-free alt-screen renderer with virtualized scrollback, or `\"default\"` for the classic main-screen renderer. Running `/tui fullscreen` or `/tui default` writes this key for you.",
       "kind": "enum",
-      "options": ["default", "fullscreen"],
+      "options": [
+        "default",
+        "fullscreen"
+      ],
       "optionHelp": {
         "default": "the classic main-screen renderer",
         "fullscreen": "the flicker-free alt-screen renderer with virtualized scrollback"
@@ -2659,7 +2720,11 @@
       "default": "unset, so the `verbose` setting and your last `/focus` choice apply",
       "desc": "Set the transcript view Claude Code starts in: `\"default\"`, `\"verbose\"`, or `\"focus\"`. When set, it overrides both the sticky `/focus` selection and the `verbose` setting.",
       "kind": "enum",
-      "options": ["default", "verbose", "focus"],
+      "options": [
+        "default",
+        "verbose",
+        "focus"
+      ],
       "optionHelp": {
         "default": "the normal transcript with truncated tool output",
         "focus": "only your last prompt, a one-line summary of tool calls with edit diffstats, and the final response. Focus view needs the fullscreen renderer",
@@ -3110,7 +3175,12 @@
       "default": "`\"medium\"`, or `\"small\"` when you're signed in on a Pro plan with Claude Code v2.1.271 or later",
       "desc": "Set the agent count Claude aims for in the dynamic workflows it writes. Claude Code sends the value to Claude as advice, not an enforced cap: `\"small\"` asks for fewer than 5 agents, `\"medium\"` fewer than 10, and `\"large\"` fewer than 50. Choose `\"small\"` when you want to bound what a workflow spends.",
       "kind": "enum",
-      "options": ["unrestricted", "small", "medium", "large"],
+      "options": [
+        "unrestricted",
+        "small",
+        "medium",
+        "large"
+      ],
       "optionHelp": {
         "large": "Claude aims for fewer than 50 agents",
         "medium": "Claude aims for fewer than 10 agents",
@@ -3385,7 +3455,12 @@
       "default": "unset, so nothing is locked",
       "desc": "Block skills, agents, hooks, and MCP servers from user and project sources. Combine it with `strictKnownMarketplaces` to choose which marketplaces users can install plugins from. Add `disableSideloadFlags` to reject the CLI flags that sideload plugins, agents, and MCP servers for a single run.",
       "kind": "multiselect",
-      "options": ["skills", "agents", "hooks", "mcp"],
+      "options": [
+        "skills",
+        "agents",
+        "hooks",
+        "mcp"
+      ],
       "optionHelp": {},
       "example": "{\n  \"strictPluginOnlyCustomization\": [\"skills\", \"hooks\"]\n}",
       "deprecated": "",
@@ -3723,7 +3798,11 @@
       "default": "unset, so Claude Code decides per message",
       "desc": "Choose what this session does with messages arriving from your other Claude Code sessions. When no value applies, Claude Code decides per message from the two sessions' permission-mode classes.",
       "kind": "enum",
-      "options": ["accept", "hold", "refuse"],
+      "options": [
+        "accept",
+        "hold",
+        "refuse"
+      ],
       "optionHelp": {
         "accept": "Claude Code delivers the message to Claude",
         "hold": "Claude Code shows a notice for the message without delivering it",
@@ -3809,7 +3888,12 @@
       "default": "`\"in-process\"`",
       "desc": "Choose where Claude Code shows agent team teammates: inside your main terminal pane, or in split panes when your terminal supports them. See Choose a display mode.",
       "kind": "enum",
-      "options": ["in-process", "auto", "tmux", "iterm2"],
+      "options": [
+        "in-process",
+        "auto",
+        "tmux",
+        "iterm2"
+      ],
       "optionHelp": {
         "auto": "split panes when you're running inside tmux, or inside iTerm2 with `it2` on your `PATH` or tmux installed; in-process otherwise",
         "in-process": "teammates run inside your main terminal pane",
@@ -3852,7 +3936,10 @@
       "default": "`\"fresh\"`",
       "desc": "Choose which ref new worktrees branch from. `\"fresh\"` branches from `origin/<default-branch>` for a clean tree matching the remote; `\"head\"` branches from your current local `HEAD`, so unpushed commits and feature-branch state are present in the worktree.",
       "kind": "enum",
-      "options": ["fresh", "head"],
+      "options": [
+        "fresh",
+        "head"
+      ],
       "optionHelp": {
         "fresh": "new worktrees branch from `origin/<default-branch>`",
         "head": "new worktrees branch from your current local `HEAD`, including unpushed commits"
@@ -3912,7 +3999,10 @@
       "default": "`\"worktree\"`",
       "desc": "Choose how background sessions isolate their file edits. If you moved a session to the background with `←` or `/background`, that session edits files in place whatever this key says. With `\"worktree\"`, Claude Code blocks `Edit` and `Write` in the main checkout until the session calls `EnterWorktree`; with `\"none\"`, background jobs edit the working copy directly. Set `\"none\"` for a repository where git worktrees are impractical.",
       "kind": "enum",
-      "options": ["worktree", "none"],
+      "options": [
+        "worktree",
+        "none"
+      ],
       "optionHelp": {
         "none": "background jobs edit the working copy directly",
         "worktree": "Claude Code blocks `Edit` and `Write` in the main checkout until the session calls `EnterWorktree`"
@@ -4019,7 +4109,9 @@
       "default": "unset, so Claude Code registers the handler",
       "desc": "Stop Claude Code from registering the `claude-cli://` protocol handler with the operating system. Deep links let external tools open a Claude Code session with a pre-filled prompt. Set this in environments where protocol handler registration is restricted or managed separately.",
       "kind": "enum",
-      "options": ["disable"],
+      "options": [
+        "disable"
+      ],
       "optionHelp": {},
       "example": "{\n  \"disableDeepLinkRegistration\": \"disable\"\n}",
       "deprecated": "",
@@ -4364,7 +4456,11 @@
       "default": "unset, so people pick a login method",
       "desc": "Restrict which kind of account people can log in with: `\"claudeai\"` for claude.ai sign-in or `\"console\"` for Claude Console sign-in. Set `\"gateway\"` to send people to a cloud gateway instead of a first-party login. Administrators set it in managed settings and pair it with `forceLoginOrgUUID` to keep developers' claude.ai logins inside one organization.",
       "kind": "enum",
-      "options": ["claudeai", "console", "gateway"],
+      "options": [
+        "claudeai",
+        "console",
+        "gateway"
+      ],
       "optionHelp": {
         "claudeai": "claude.ai sign-in",
         "console": "Claude Console sign-in",
@@ -4482,7 +4578,10 @@
       "default": "unset, so Claude Code follows `\"latest\"`",
       "desc": "Choose which release channel background auto-updates and `claude update` follow. Set `\"stable\"` for a version that is typically about one week old and skips releases with major regressions, or `\"latest\"` for the most recent release.",
       "kind": "enum",
-      "options": ["latest", "stable"],
+      "options": [
+        "latest",
+        "stable"
+      ],
       "optionHelp": {
         "latest": "updates follow the most recent release",
         "stable": "updates follow a version that is typically about one week old and skips releases with major regressions"
@@ -4561,7 +4660,9 @@
       "default": "unset, so Claude's tools work on external pages",
       "desc": "Stop Claude from using its tools to read or act on external pages in the desktop app's Browser pane. People in your organization can still open external sites themselves, and local dev server previews keep working with Claude's tools. The desktop app reads this key; the terminal CLI ignores it.",
       "kind": "enum",
-      "options": ["disabled"],
+      "options": [
+        "disabled"
+      ],
       "optionHelp": {},
       "example": "{\n  \"browserExternalPageTools\": \"disabled\"\n}",
       "deprecated": "",
@@ -4662,7 +4763,11 @@
       "default": "`\"notify\"`",
       "desc": "Control Claude-drafted feedback: whether Claude can queue feedback drafts for you to review, and whether Claude Code shows a card when Claude queues one.",
       "kind": "enum",
-      "options": ["notify", "quiet", "off"],
+      "options": [
+        "notify",
+        "quiet",
+        "off"
+      ],
       "optionHelp": {
         "notify": "Claude Code shows a card above the prompt when Claude queues a draft, up to three cards in a session by default",
         "off": "Claude Code removes the SendFeedback tool, so Claude can't queue drafts",
@@ -4770,7 +4875,10 @@
       "default": "`\"first-wins\"`",
       "desc": "Choose whether Claude Code applies only the highest-priority managed source your organization delivers, or combines every admin source it delivers. By default Claude Code takes the highest-priority source that carries a policy key and ignores the rest. A policy key is any settings key other than this one and `wslInheritsWindowsSettings`. Under that default, once server-managed settings or an MDM policy deliver a policy key, a `managed-settings.json` file contributes only the keys Claude Code reads from every admin source. With `\"merge\"`, every admin source you deliver contributes its keys to one combined policy. Requires Claude Code v2.1.242 or later.",
       "kind": "enum",
-      "options": ["first-wins", "merge"],
+      "options": [
+        "first-wins",
+        "merge"
+      ],
       "optionHelp": {
         "first-wins": "the highest-priority source that carries a policy key supplies the policy, and lower sources contribute only the keys Claude Code reads from every admin source",
         "merge": "every admin source you deliver contributes its keys, combined by the rules below"
@@ -4792,7 +4900,10 @@
       "default": "`\"first-wins\"`",
       "desc": "Choose whether Claude Code applies managed settings supplied by an embedding host process, such as the Agent SDK or an IDE extension, when an admin-deployed managed tier is also present. With `\"first-wins\"`, Claude Code drops the host-supplied settings; with `\"merge\"`, it applies them under the admin tier through a restrictive-only filter. Set `\"merge\"` when a host needs to pass its own restrictions to the sessions it launches, for example Claude Desktop delivering a gateway's egress allowlist.",
       "kind": "enum",
-      "options": ["first-wins", "merge"],
+      "options": [
+        "first-wins",
+        "merge"
+      ],
       "optionHelp": {
         "first-wins": "Claude Code drops the host-supplied settings when an admin-deployed managed tier is present",
         "merge": "Claude Code applies the host-supplied settings under the admin tier through a restrictive-only filter"
@@ -5044,7 +5155,10 @@
       "default": "`\"auto\"`",
       "desc": "Choose where Claude Code shows the diff of an `Edit` or `Write` change it proposes when a VS Code or JetBrains IDE is connected: `\"auto\"` opens it in the IDE's diff viewer, `\"terminal\"` keeps it in the terminal. Appears in `/config` as Diff tool only while Claude Code is connected to a VS Code or JetBrains IDE.",
       "kind": "enum",
-      "options": ["auto", "terminal"],
+      "options": [
+        "auto",
+        "terminal"
+      ],
       "optionHelp": {
         "auto": "Claude Code opens the diff in the IDE's diff viewer when a VS Code or JetBrains IDE is connected",
         "terminal": "Claude Code keeps the diff in the terminal"
