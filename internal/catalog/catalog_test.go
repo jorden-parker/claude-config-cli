@@ -105,6 +105,38 @@ func TestExtractDescriptionSkipsWarningAndNote(t *testing.T) {
 	}
 }
 
+func TestExtractReadsBlockquoteCallouts(t *testing.T) {
+	reference := refDoc(
+		"### `voiceEnabled`\n\n> [!WARNING]\n>\n> Deprecated since v2.1.92: use [`voice`](#voice)\n> instead.\n\nThe real description.\n\n* **Scope**: [`Any file`](#scopes)\n* **Type**: Boolean\n\n",
+		"### `tui`\n\n> [!NOTE]\n>\n> Needs a recent terminal.\n\nPicks the renderer.\n\n* **Scope**: [`Any file`](#scopes)\n* **Type**: Boolean\n\n",
+		"### `plain`\n\nA quote follows.\n\n> Not a callout.\n\n* **Scope**: [`Any file`](#scopes)\n* **Type**: Boolean\n",
+	)
+	got, err := extract(reference)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0].Desc != "The real description." {
+		t.Fatalf("desc = %q", got[0].Desc)
+	}
+	if deprecationNote := got[0].deprecated(); deprecationNote != "Deprecated since v2.1.92: use `voice` instead." {
+		t.Fatalf("deprecated = %q", deprecationNote)
+	}
+	if got[1].Desc != "Picks the renderer." || got[1].deprecated() != "" {
+		t.Fatalf("note entry = %q, %q", got[1].Desc, got[1].deprecated())
+	}
+	if got[2].Desc != "A quote follows." || got[2].Type != "Boolean" {
+		t.Fatalf("plain entry = %+v", got[2])
+	}
+}
+
+func TestBlockquoteRemovalHidesSetting(t *testing.T) {
+	ref := refDoc("### `taskOutputMaxChars`\n\n> [!WARNING]\n>\n> Removed in v2.1.277, together with the `TaskOutput` tool it sized. Setting it has no effect on current versions.\n\nThrough v2.1.276, old text.\n\n## Interface and terminal\n\n" + entryMD("*", "editorMode", "string", "Any file"))
+	got := build(t, ref)
+	if len(got) != 2 || got[0].Key != "taskOutputMaxChars" || !got[0].Removed || got[1].Removed {
+		t.Fatalf("%+v", got)
+	}
+}
+
 func TestExtractNeedsStartHeading(t *testing.T) {
 	if _, err := extract("# nothing\n"); err == nil {
 		t.Fatal("expected error")

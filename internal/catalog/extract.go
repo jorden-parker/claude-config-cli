@@ -36,9 +36,41 @@ var (
 	scopeLink = regexp.MustCompile("\\[`([^`]+)`\\]\\([^)]*\\)")
 )
 
+var blockquoteCalloutRE = regexp.MustCompile(`^> \[!([A-Z]+)\]`)
+
+func rewriteBlockquoteCallouts(lines []string) []string {
+	rewritten := make([]string, 0, len(lines))
+	closingTag := ""
+	for _, line := range lines {
+		if closingTag != "" {
+			if strings.HasPrefix(line, ">") {
+				rewritten = append(rewritten, strings.TrimSpace(line[1:]))
+				continue
+			}
+			rewritten = append(rewritten, closingTag)
+			closingTag = ""
+		}
+		calloutKind := blockquoteCalloutRE.FindStringSubmatch(line)
+		if calloutKind == nil {
+			rewritten = append(rewritten, line)
+			continue
+		}
+		tagName := "Note"
+		if calloutKind[1] == "WARNING" {
+			tagName = "Warning"
+		}
+		rewritten = append(rewritten, "<"+tagName+">")
+		closingTag = "</" + tagName + ">"
+	}
+	if closingTag != "" {
+		rewritten = append(rewritten, closingTag)
+	}
+	return rewritten
+}
+
 // extract returns every setting entry in the reference, in document order.
 func extract(src string) ([]entry, error) {
-	lines := strings.Split(src, "\n")
+	lines := rewriteBlockquoteCallouts(strings.Split(src, "\n"))
 	start := -1
 	for i, l := range lines {
 		if strings.HasPrefix(l, startHeading) {
