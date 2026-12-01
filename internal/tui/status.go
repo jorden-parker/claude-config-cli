@@ -219,7 +219,10 @@ func (m *model) statusAct(st *schema.Setting) tea.Cmd {
 			return nil
 		}
 		land = m.statusNeighbour()
-		if cfg.Toggle(f.ID) {
+		isOn := cfg.Toggle(f.ID)
+		if isOn && f.ID == statusline.NewLine {
+			msg = "New line on: fields you turn on next go on the new row"
+		} else if isOn {
 			msg = f.Name + " on, added to the end of the line"
 		} else {
 			msg = f.Name + " off"

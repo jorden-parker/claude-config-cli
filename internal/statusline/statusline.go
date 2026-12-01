@@ -39,6 +39,8 @@ var Positions = []string{ExistingStart, ExistingEnd, ExistingAbove, ExistingBelo
 // Separators are the choices the editor cycles through. Any string is valid.
 var Separators = []string{" ", " | ", " · ", " › "}
 
+const NewLine = "newline"
+
 // DefaultFields is what a new status line shows when there is nothing to keep.
 var DefaultFields = []string{"model", "dir", "branch", "ctx_used"}
 
@@ -150,8 +152,22 @@ func Compose(c *Config, input []byte, inherited string, now time.Time) string {
 
 func compose(c *Config, input []byte, inherited string, now time.Time) string {
 	in := parse(input, now)
-	var segs []string
+	sep := c.Separator
+	if strings.TrimSpace(sep) != "" {
+		sep = paint(c.Color, "245", sep)
+	}
+	var ownRows, segs []string
+	endRow := func() {
+		if len(segs) > 0 {
+			ownRows = append(ownRows, strings.Join(segs, sep))
+		}
+		segs = nil
+	}
 	for _, id := range c.Fields {
+		if id == NewLine {
+			endRow()
+			continue
+		}
 		f := Lookup(id)
 		if f == nil {
 			continue
@@ -160,11 +176,8 @@ func compose(c *Config, input []byte, inherited string, now time.Time) string {
 			segs = append(segs, paint(c.Color, f.color, v))
 		}
 	}
-	sep := c.Separator
-	if strings.TrimSpace(sep) != "" {
-		sep = paint(c.Color, "245", sep)
-	}
-	own := strings.Join(segs, sep)
+	endRow()
+	own := strings.Join(ownRows, "\n")
 
 	inherited = strings.TrimRight(inherited, "\r\n")
 	if c.Existing == ExistingHidden || strings.TrimSpace(inherited) == "" {
