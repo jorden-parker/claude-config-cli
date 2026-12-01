@@ -170,9 +170,14 @@ appears beside the fields you pick, in the preview and in Claude Code.
 
 - **Tab or Enter** turns a field on or off, and cycles the other rows.
   **J / K** (or Shift+↓ / Shift+↑) reorder the shown fields. Hidden fields are
-  listed under their group (Session, Workspace, Context, Cost and time, Limits).
+  listed under their group (Session, Workspace, Context, Cost and time, Limits,
+  Layout).
   After you turn a field on, the cursor stays on the next hidden field so you can
   keep picking; the field itself joins the end of the shown list.
+- **New line** (under Layout) starts a second row. Turn it on, and every field
+  you turn on after it goes on the new row. **J / K** move it like a field, so
+  you choose where the row splits. On the command line it is the `newline` ID:
+  `--fields model,dir,newline,cost`.
 - **/** in this section filters the fields and option rows by name; **Esc**
   clears it and leaves you where you were. Searching every setting is still
   **/** from any other section.

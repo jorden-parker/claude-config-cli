@@ -93,6 +93,31 @@ func TestComposePlacesExistingStatusLine(t *testing.T) {
 	}
 }
 
+func TestComposeStartsNewRowAtNewLineField(t *testing.T) {
+	input := []byte(`{"model":{"display_name":"Opus"},"cwd":"/a/b","version":"2.1.90"}`)
+	if got := Compose(plain("model", "version", NewLine, "dir"), input, "", now); got != "Opus | v2.1.90\nb" {
+		t.Fatalf("got %q", got)
+	}
+	if got := Compose(plain("vim", NewLine, "model", NewLine), input, "", now); got != "Opus" {
+		t.Fatalf("empty rows should take no room, got %q", got)
+	}
+	for position, want := range map[string]string{
+		ExistingStart: "[CAVEMAN] | Opus\nb",
+		ExistingEnd:   "Opus\nb | [CAVEMAN]",
+		ExistingAbove: "[CAVEMAN]\nOpus\nb",
+		ExistingBelow: "Opus\nb\n[CAVEMAN]",
+	} {
+		config := plain("model", NewLine, "dir")
+		config.Existing = position
+		if got := Compose(config, input, "[CAVEMAN]\n", now); got != want {
+			t.Errorf("%s: got %q, want %q", position, got, want)
+		}
+	}
+	if Lookup(NewLine) == nil {
+		t.Fatal("the new line field should be in the catalogue so it can be picked")
+	}
+}
+
 func TestComposeTrimsPaddingFromExistingStatusLine(t *testing.T) {
 	input := []byte(`{"model":{"display_name":"Opus"}}`)
 	for _, tc := range []struct{ pos, existing, want string }{

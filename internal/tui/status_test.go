@@ -169,6 +169,23 @@ func TestStatusLineFieldsToggleReorderAndPlace(t *testing.T) {
 	}
 }
 
+func TestStatusLineNewLineFieldPutsLaterFieldsOnANewRow(t *testing.T) {
+	m, _ := statusModel(t, "true")
+	for _, id := range []string{"model", statusline.NewLine, "dir"} {
+		selectKey(t, m, slField+id)
+		pressTab(m)
+	}
+	if rows := strings.Split(m.statusPreviewText(), "\n"); len(rows) != 2 {
+		t.Fatalf("preview rows = %q, want the model on one row and the directory on the next", rows)
+	}
+	m.sl.cfg.Toggle(statusline.NewLine)
+	selectKey(t, m, slField+statusline.NewLine)
+	pressTab(m)
+	if !strings.Contains(m.status, "go on the new row") {
+		t.Fatalf("status = %q, want it to say where the next fields go", m.status)
+	}
+}
+
 func TestStatusLineToggleOnLastRowMovesCursorUp(t *testing.T) {
 	m, _ := statusModel(t, "true")
 	last := statusline.Fields[len(statusline.Fields)-1].ID

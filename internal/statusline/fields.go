@@ -272,6 +272,9 @@ var Fields = []Field{
 			}
 			return s
 		}},
+	{ID: NewLine, Group: "Layout", Name: "New line", Source: "no session data",
+		Desc:   "Starts a second row. Fields after it in the order go on the new row.",
+		render: func(input) string { return "" }},
 }
 
 // Lookup returns the field with an ID, or nil.
