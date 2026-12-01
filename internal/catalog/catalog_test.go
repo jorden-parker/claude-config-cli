@@ -323,7 +323,7 @@ func TestParseToolsTableAndCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if names["SubagentHandback"] || names["TaskOutput"] || !names["Bash"] {
+	if names["SubagentHandback"] || names["TaskOutput"] || names["REPL"] || !names["Bash"] {
 		t.Fatalf("names = %v", names)
 	}
 	var listed []string
