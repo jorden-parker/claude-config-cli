@@ -8,7 +8,7 @@ import (
 
 // notDeniable are documented tools Claude Code rejects in permissions.deny,
 // so the Tools pane leaves them out.
-var notDeniable = map[string]bool{"SubagentHandback": true, "TaskOutput": true}
+var notDeniable = map[string]bool{"SubagentHandback": true, "TaskOutput": true, "REPL": true}
 
 var (
 	toolsHeaderRE = regexp.MustCompile(`^\|\s*Tool\s*\|\s*Description\b`)

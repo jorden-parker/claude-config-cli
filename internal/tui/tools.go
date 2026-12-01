@@ -45,7 +45,6 @@ var toolSettings = func() []schema.Setting {
 		{"Read", "Open files for inspection."},
 		{"ReadMcpResourceTool", "Open an MCP resource."},
 		{"RemoteTrigger", "Manage routines on claude.ai."},
-		{"REPL", "Run JavaScript in Code Mode."},
 		{"ReportFindings", "Present structured code-review findings."},
 		{"ScheduleWakeup", "Reschedule or stop self-paced loops."},
 		{"SearchPlugins", "Search your claude.ai plugin catalog."},
